@@ -1,5 +1,6 @@
 //! The space and room last shown, per account, so Mtrx opens where it was
-//! left (`view.json` in the profile's directory).
+//! left, and the room last open in each space, to go back to when the space
+//! is chosen again (`view.json` in the profile's directory).
 
 use std::path::{Path, PathBuf};
 
@@ -12,6 +13,15 @@ use tracing::warn;
 pub struct LastView {
     pub space: Option<OwnedRoomId>,
     pub room: Option<OwnedRoomId>,
+    /// The room last open in each space it is listed in.
+    pub rooms: Vec<LastRoom>,
+}
+
+/// The room last open in a space, or at Home (`space` none).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct LastRoom {
+    pub space: Option<OwnedRoomId>,
+    pub room: OwnedRoomId,
 }
 
 impl LastView {
@@ -33,6 +43,30 @@ impl LastView {
             .and_then(|json| std::fs::write(path, json));
         if let Err(e) = saved {
             warn!("could not save the last view: {e}");
+        }
+    }
+
+    /// The room last open in `space` (Home if none).
+    pub fn last_room(&self, space: Option<&OwnedRoomId>) -> Option<&OwnedRoomId> {
+        let last = self
+            .rooms
+            .iter()
+            .find(|last| last.space.as_ref() == space)?;
+        Some(&last.room)
+    }
+
+    /// `room` is open in `space` (Home if none), listed there.
+    pub fn set_last_room(&mut self, space: Option<&OwnedRoomId>, room: &OwnedRoomId) {
+        match self
+            .rooms
+            .iter_mut()
+            .find(|last| last.space.as_ref() == space)
+        {
+            Some(last) => last.room = room.clone(),
+            None => self.rooms.push(LastRoom {
+                space: space.cloned(),
+                room: room.clone(),
+            }),
         }
     }
 
@@ -60,12 +94,21 @@ mod tests {
         assert_eq!(LastView::load(&path), LastView::default());
         let room: OwnedRoomId = "!room:example.org".try_into().unwrap();
         let space: OwnedRoomId = "!space:example.org".try_into().unwrap();
-        let view = LastView {
+        let mut view = LastView {
             space: Some(space.clone()),
             room: Some(room.clone()),
+            rooms: Vec::new(),
         };
+        view.set_last_room(Some(&space), &room);
+        view.set_last_room(None, &space);
         view.save(&path);
         assert_eq!(LastView::load(&path), view);
+        assert_eq!(view.last_room(Some(&space)), Some(&room));
+        assert_eq!(view.last_room(None), Some(&space));
+        assert_eq!(view.last_room(Some(&room)), None);
+        // Saved before rooms were kept per space.
+        std::fs::write(&path, r#"{"space":null,"room":"!room:example.org"}"#).unwrap();
+        assert_eq!(LastView::load(&path).room, Some(room.clone()));
 
         let summary = |id: &OwnedRoomId| RoomSummary {
             id: id.clone(),

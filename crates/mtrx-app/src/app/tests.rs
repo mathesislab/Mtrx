@@ -523,6 +523,96 @@ fn focusing_the_window_while_offline_reconnects() {
     assert!(reconnects(&mut app, true), "offline");
 }
 
+/// Choosing a space opens the room last open there, else keeps the open
+/// room if listed there, else opens its first room; a space with no room
+/// joined empties the pane and shows its overview.
+#[test]
+fn choosing_a_space_opens_a_room_of_it() {
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let _runtime = runtime.enter();
+    let dir = TempDir::new().unwrap();
+    let profile = Profile::new("p", dir.path(), SecretStore::File).unwrap();
+    let session = runtime
+        .block_on(mtrx_core::test_support::offline_session(profile))
+        .unwrap();
+    let id = |name: &str| -> OwnedRoomId { format!("!{name}:x").try_into().unwrap() };
+    let child = |name: &str| mtrx_core::Child {
+        room: id(name),
+        suggested: false,
+        via: Vec::new(),
+        order: None,
+    };
+    let room = |name: &str| summary(&id(name), name);
+    let space = |name: &str| mtrx_core::RoomSummary {
+        kind: RoomKind::Space,
+        ..room(name)
+    };
+    let mut main = Main::new(Arc::new(session));
+    // Spaces s and u share room a; t lists only c, not joined.
+    main.show_rooms(RoomListState {
+        rooms: ["s", "u", "t"]
+            .map(space)
+            .into_iter()
+            .chain(["a", "b", "d", "h"].map(room))
+            .collect(),
+        loaded: true,
+        graph: Arc::new(
+            [
+                (id("s"), vec![child("a"), child("b")]),
+                (id("u"), vec![child("a"), child("d")]),
+                (id("t"), vec![child("c")]),
+            ]
+            .into_iter()
+            .collect(),
+        ),
+    });
+    let mut app = app(Screen::Main(Box::new(main)), Mode::Light);
+    // The room opening; a room is not opened for real offline.
+    let shown = |app: &App| match pane(app) {
+        Shown::Opening(id) => Some(id.clone()),
+        Shown::Empty => None,
+        _ => unreachable!("only opened here"),
+    };
+    let choose = |app: &mut App, space: Option<&str>| {
+        let _ = app.update(Message::Sidebar(sidebar::Message::SelectSpace(
+            space.map(id),
+        )));
+    };
+    let open = |app: &mut App, room: &str| {
+        let _ = app.update(Message::Pane(pane::Message::Open(id(room))));
+    };
+
+    choose(&mut app, Some("s"));
+    assert!(
+        [Some(id("a")), Some(id("b"))].contains(&shown(&app)),
+        "the first"
+    );
+    open(&mut app, "a");
+    choose(&mut app, Some("u"));
+    assert_eq!(shown(&app), Some(id("a")), "listed in u too");
+    open(&mut app, "d");
+    choose(&mut app, Some("s"));
+    assert_eq!(shown(&app), Some(id("a")), "last open in s");
+    choose(&mut app, Some("u"));
+    assert_eq!(shown(&app), Some(id("d")), "last open in u, before a open");
+    choose(&mut app, None);
+    assert_eq!(shown(&app), Some(id("h")), "Home's only room");
+
+    let task = app.update(Message::Sidebar(sidebar::Message::SelectSpace(Some(id(
+        "t",
+    )))));
+    settle(&mut app, task);
+    assert_eq!(shown(&app), None, "no room joined in t");
+    let Screen::Main(main) = &app.screen else {
+        unreachable!()
+    };
+    assert_eq!(
+        main.card.as_ref().and_then(|card| card.room()),
+        Some(&id("t")),
+        "t's overview"
+    );
+}
+
 /// Closing the window cancels a browser sign-in.
 #[tokio::test]
 async fn closing_the_window_cancels_a_browser_sign_in() {

@@ -139,6 +139,8 @@ impl App {
     fn open(&mut self, session: Arc<Session>) -> Task<app::Message> {
         let mut main = Main::new(session.clone());
         main.restore = self.view_file.as_deref().map(LastView::load);
+        // The rooms last open in each space are kept from last time.
+        main.shown.rooms = (main.restore.as_ref()).map_or_else(Vec::new, |view| view.rooms.clone());
         self.screen = Screen::Main(Box::new(main));
         let migrate = self.move_colours_to_account(&session);
         let share = self.settings.share_presence;

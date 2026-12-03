@@ -99,23 +99,15 @@ impl Sidebar {
         }
     }
 
-    /// Select `space`, chosen: what floats over the window closes, and a
-    /// drag or category name ends.
-    pub fn select_space(
-        &mut self,
-        space: Option<OwnedRoomId>,
-        cx: &mut Cx<'_>,
-    ) -> Task<app::Message> {
-        cx.cover();
-        cx.close_card();
+    /// Select `space`, chosen: a drag or category name ends. `Main` closes
+    /// what floats over the window and opens a room there.
+    pub fn choose(&mut self, space: Option<OwnedRoomId>) {
         self.select(space);
         self.arrange.escape();
-        Task::none()
     }
 
     pub fn update(&mut self, message: Message, cx: &mut Cx<'_>) -> Task<app::Message> {
         match message {
-            Message::SelectSpace(space) => self.select_space(space, cx),
             Message::Filter(filter) => {
                 // A search starting looks through our spaces' rooms anew.
                 let load =
@@ -143,7 +135,7 @@ impl Sidebar {
                 }
             }
             // `Main`'s, which has the room list as shown.
-            Message::GoTo(_) => Task::none(),
+            Message::SelectSpace(_) | Message::GoTo(_) => Task::none(),
             Message::FocusSearch => iced::widget::operation::focus(SEARCH),
             Message::ListSpaces(spaces) => Task::batch(
                 (spaces.iter())

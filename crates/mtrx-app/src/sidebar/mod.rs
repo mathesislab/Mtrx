@@ -186,6 +186,26 @@ pub fn go_to<'a>(view: &RoomListView<'a>, go: Go) -> Option<&'a RoomSummary> {
     rows.get(index).copied()
 }
 
+/// The room to open on choosing the list's space: `last`, the room last
+/// open there, else the room open now, if listed there; else the first
+/// joined room shown. None while no joined room is listed.
+pub fn room_to_open<'a>(
+    view: &RoomListView<'a>,
+    last: Option<&OwnedRoomId>,
+) -> Option<&'a RoomSummary> {
+    let (shown, listed) = (rows(view), listed(view));
+    let joined = |room: &&RoomSummary| room.membership == Membership::Joined;
+    let listed_room = |id: Option<&OwnedRoomId>| {
+        (shown.iter().chain(&listed))
+            .copied()
+            .filter(joined)
+            .find(|room| Some(&room.id) == id)
+    };
+    listed_room(last)
+        .or_else(|| listed_room(view.open))
+        .or_else(|| shown.iter().copied().find(joined))
+}
+
 /// The people of the direct chats the room list shows, in its order,
 /// without us (the Notes to self).
 pub fn direct_users<'a>(view: &RoomListView<'a>, own: &UserId) -> Vec<&'a OwnedUserId> {

@@ -32,7 +32,7 @@ use iced::{
 };
 use mtrx_core::{
     Connection, Live, OwnedRoomId, OwnedUserId, Profile, RoomKind, RoomListState, RoomLists,
-    SecretStore, Session,
+    SecretStore, Session, SpaceKey,
 };
 use mtrx_google::Google;
 
@@ -452,6 +452,10 @@ impl Main {
             {
                 return Task::none();
             }
+            Message::Sidebar(sidebar::Message::SelectSpace(space)) => {
+                return self.select_space(space, false, parts);
+            }
+            Message::ShowJoined(space) => return self.select_space(Some(space), true, parts),
             // The room list as shown leads to the room.
             Message::Sidebar(sidebar::Message::GoTo(go)) => {
                 return match sidebar::go_to(&self.room_list_view(parts.settings), go) {
@@ -468,7 +472,6 @@ impl Main {
             session,
             own_user,
             lists,
-            joined_space,
             popup,
             notices,
             sidebar,
@@ -536,21 +539,11 @@ impl Main {
                 }
                 left
             }
-            Message::ShowJoined(space) => {
-                let select = sidebar.select_space(Some(space.clone()), &mut cx);
-                // Its overview once the room list has it.
-                let show = if cx.lists.room(&space).is_some() {
-                    Task::done(info::show_space(space, overview::Tab::Rooms))
-                } else {
-                    *joined_space = Some(space);
-                    Task::none()
-                };
-                Task::batch([select, show])
-            }
             // The app's, and those taken above.
             Message::Window(_)
             | Message::Start(_)
             | Message::Rooms(_)
+            | Message::ShowJoined(_)
             | Message::Update(_)
             | Message::Escape
             | Message::Submit
@@ -581,7 +574,7 @@ impl Main {
         view_file: Option<&Path>,
     ) -> Task<Message> {
         let notes = self.move_notes_at_top(settings);
-        self.remember_view(view_file);
+        self.remember_view(settings, view_file);
         let out_of_view = if moved {
             sidebar::find_out_of_view(&self.lists.rooms)
                 .map(|out| Message::Sidebar(sidebar::Message::OutOfView(out)))
@@ -591,6 +584,48 @@ impl Main {
         let people = self.shown_people(settings);
         let presence = self.people.follow(people);
         Task::batch([notes, out_of_view, presence])
+    }
+
+    /// Select `space`, chosen: what floats over the window closes, and the
+    /// room last open there opens, else the open room stays if listed
+    /// there, else the first room listed. With no room joined there, the
+    /// pane empties and the space's overview shows its rooms to join; also
+    /// with `overview`, for a space just joined.
+    fn select_space(
+        &mut self,
+        space: Option<OwnedRoomId>,
+        overview: bool,
+        parts: &mut AppParts<'_>,
+    ) -> Task<Message> {
+        self.popup = None;
+        self.set_card(None);
+        let changed = space != self.sidebar.space;
+        self.sidebar.choose(space.clone());
+        let last = self.shown.last_room(space.as_ref());
+        let room = sidebar::room_to_open(&self.room_list_view(parts.settings), last)
+            .map(|room| room.id.clone());
+        let no_room = changed && room.is_none();
+        let open = match room {
+            _ if !changed => Task::none(),
+            Some(room) if self.pane.id() == Some(&room) => Task::none(),
+            Some(room) => self.update(Message::Pane(pane::Message::Open(room)), parts),
+            None => self.pane.set(Shown::Empty, &mut self.popup),
+        };
+        let show = match space {
+            Some(space) if overview || no_room => self.show_overview(space),
+            _ => Task::none(),
+        };
+        Task::batch([open, show])
+    }
+
+    /// `space`'s overview on its rooms, once the room list has it.
+    fn show_overview(&mut self, space: OwnedRoomId) -> Task<Message> {
+        if self.lists.room(&space).is_some() {
+            Task::done(info::show_space(space, overview::Tab::Rooms))
+        } else {
+            self.joined_space = Some(space);
+            Task::none()
+        }
     }
 
     /// Show the space and room of last time once the room is listed, until
@@ -680,16 +715,22 @@ impl Main {
     }
 
     /// Save the space and room shown when they change, to show them again
-    /// next time; a view chosen ends waiting for last time's.
-    fn remember_view(&mut self, file: Option<&Path>) {
+    /// next time, and the room as the space's last if listed there; a view
+    /// chosen ends waiting for last time's.
+    fn remember_view(&mut self, settings: &Settings, file: Option<&Path>) {
         let (space, room) = (self.sidebar.space.as_ref(), self.pane.remembered());
         if self.shown.space.as_ref() == space && self.shown.room.as_ref() == room {
             return;
         }
-        self.shown = LastView {
-            space: space.cloned(),
-            room: room.cloned(),
-        };
+        let (space, room) = (space.cloned(), room.cloned());
+        if let Some(room) = &room {
+            let key = (space.clone()).map_or(SpaceKey::Home, SpaceKey::Space);
+            let listed = self.lists.listed(&key, &settings.room_list);
+            if listed.iter().any(|listed| listed.id == *room) {
+                self.shown.set_last_room(space.as_ref(), room);
+            }
+        }
+        (self.shown.space, self.shown.room) = (space, room);
         self.restore = None;
         if let Some(file) = file {
             self.shown.save(file);
