@@ -3468,6 +3468,76 @@ async fn results_stay_with_their_room() {
     assert_eq!(open.error, None);
 }
 
+/// The open room is read as a message arrives while the window is in use;
+/// one arriving while it is not stays unread until the window is back.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs local Synapse (testserver/run.sh)"]
+async fn the_open_room_is_read_while_the_window_is_in_use() {
+    let dir = TempDir::new().unwrap();
+    let (_, alice) = user("reader", &dir).await;
+    let (_, bob) = user("writer", &dir).await;
+    let a = alice
+        .create_room(NewRoom {
+            name: Some("a".into()),
+            invite: vec![bob.user_id()],
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+    accept_invite(&bob, &a).await;
+    let bob_timeline = bob.timeline(&a).await.unwrap();
+    let timeline = Arc::new(alice.timeline(&a).await.unwrap());
+    let list = alice.room_list().await.unwrap();
+    let alice = Arc::new(alice);
+    let mut main = Main::new(alice.clone());
+    main.account.verified = Some(true);
+    let open = Room::new(
+        alice.room(&a).unwrap(),
+        timeline.clone(),
+        alice.draft_keeper(&a),
+    );
+    main.pane.shown = Shown::Open(open);
+    let mut app = app(Screen::Main(Box::new(main)), Mode::Light);
+
+    let unread = |state: &RoomListState| {
+        (state.rooms.iter().find(|r| r.id == a)).map_or(0, |r| r.unread_messages)
+    };
+    let wait_until = |read: bool| {
+        let list = &list;
+        async move {
+            tokio::time::timeout(TIMEOUT, list.wait_for(|s| (unread(s) == 0) == read))
+                .await
+                .unwrap()
+        }
+    };
+    // Bob's `n`th message, in the open room's rows as they reach the app.
+    let arrives = async |app: &mut App, n: usize| {
+        let from_bob = |rows: &Arc<Vec<Row>>| {
+            (rows.iter().filter_map(Row::event))
+                .filter(|event| event.sender.id == bob.user_id())
+                .count()
+                >= n
+        };
+        let rows = tokio::time::timeout(TIMEOUT, timeline.rows().wait_for(from_bob))
+            .await
+            .unwrap();
+        messages_of(app.update(room::Message::Timeline(rows).to(&a))).await;
+    };
+
+    let _ = app.update(Message::Window(window::Message::Focused(false)));
+    send(&bob_timeline, "While away").await;
+    wait_until(false).await;
+    arrives(&mut app, 1).await;
+    assert_eq!(unread(&list.get()), 1, "away from the window");
+    messages_of(app.update(Message::Window(window::Message::Focused(true)))).await;
+    wait_until(true).await;
+
+    send(&bob_timeline, "While here").await;
+    wait_until(false).await;
+    arrives(&mut app, 2).await;
+    wait_until(true).await;
+}
+
 /// A room that failed to open says so in the notice bar, offering to open
 /// it again, until it opens.
 #[tokio::test(flavor = "multi_thread")]
