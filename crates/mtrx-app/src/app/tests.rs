@@ -523,6 +523,96 @@ fn focusing_the_window_while_offline_reconnects() {
     assert!(reconnects(&mut app, true), "offline");
 }
 
+/// Choosing a space opens the room last open there, else keeps the open
+/// room if listed there, else opens its first room; a space with no room
+/// joined empties the pane and shows its overview.
+#[test]
+fn choosing_a_space_opens_a_room_of_it() {
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let _runtime = runtime.enter();
+    let dir = TempDir::new().unwrap();
+    let profile = Profile::new("p", dir.path(), SecretStore::File).unwrap();
+    let session = runtime
+        .block_on(mtrx_core::test_support::offline_session(profile))
+        .unwrap();
+    let id = |name: &str| -> OwnedRoomId { format!("!{name}:x").try_into().unwrap() };
+    let child = |name: &str| mtrx_core::Child {
+        room: id(name),
+        suggested: false,
+        via: Vec::new(),
+        order: None,
+    };
+    let room = |name: &str| summary(&id(name), name);
+    let space = |name: &str| mtrx_core::RoomSummary {
+        kind: RoomKind::Space,
+        ..room(name)
+    };
+    let mut main = Main::new(Arc::new(session));
+    // Spaces s and u share room a; t lists only c, not joined.
+    main.show_rooms(RoomListState {
+        rooms: ["s", "u", "t"]
+            .map(space)
+            .into_iter()
+            .chain(["a", "b", "d", "h"].map(room))
+            .collect(),
+        loaded: true,
+        graph: Arc::new(
+            [
+                (id("s"), vec![child("a"), child("b")]),
+                (id("u"), vec![child("a"), child("d")]),
+                (id("t"), vec![child("c")]),
+            ]
+            .into_iter()
+            .collect(),
+        ),
+    });
+    let mut app = app(Screen::Main(Box::new(main)), Mode::Light);
+    // The room opening; a room is not opened for real offline.
+    let shown = |app: &App| match pane(app) {
+        Shown::Opening(id) => Some(id.clone()),
+        Shown::Empty => None,
+        _ => unreachable!("only opened here"),
+    };
+    let choose = |app: &mut App, space: Option<&str>| {
+        let _ = app.update(Message::Sidebar(sidebar::Message::SelectSpace(
+            space.map(id),
+        )));
+    };
+    let open = |app: &mut App, room: &str| {
+        let _ = app.update(Message::Pane(pane::Message::Open(id(room))));
+    };
+
+    choose(&mut app, Some("s"));
+    assert!(
+        [Some(id("a")), Some(id("b"))].contains(&shown(&app)),
+        "the first"
+    );
+    open(&mut app, "a");
+    choose(&mut app, Some("u"));
+    assert_eq!(shown(&app), Some(id("a")), "listed in u too");
+    open(&mut app, "d");
+    choose(&mut app, Some("s"));
+    assert_eq!(shown(&app), Some(id("a")), "last open in s");
+    choose(&mut app, Some("u"));
+    assert_eq!(shown(&app), Some(id("d")), "last open in u, before a open");
+    choose(&mut app, None);
+    assert_eq!(shown(&app), Some(id("h")), "Home's only room");
+
+    let task = app.update(Message::Sidebar(sidebar::Message::SelectSpace(Some(id(
+        "t",
+    )))));
+    settle(&mut app, task);
+    assert_eq!(shown(&app), None, "no room joined in t");
+    let Screen::Main(main) = &app.screen else {
+        unreachable!()
+    };
+    assert_eq!(
+        main.card.as_ref().and_then(|card| card.room()),
+        Some(&id("t")),
+        "t's overview"
+    );
+}
+
 /// Closing the window cancels a browser sign-in.
 #[tokio::test]
 async fn closing_the_window_cancels_a_browser_sign_in() {
@@ -3376,6 +3466,76 @@ async fn results_stay_with_their_room() {
     assert_eq!(open.id, b);
     assert_eq!(open.composer.text().trim_end(), "Draft in b");
     assert_eq!(open.error, None);
+}
+
+/// The open room is read as a message arrives while the window is in use;
+/// one arriving while it is not stays unread until the window is back.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs local Synapse (testserver/run.sh)"]
+async fn the_open_room_is_read_while_the_window_is_in_use() {
+    let dir = TempDir::new().unwrap();
+    let (_, alice) = user("reader", &dir).await;
+    let (_, bob) = user("writer", &dir).await;
+    let a = alice
+        .create_room(NewRoom {
+            name: Some("a".into()),
+            invite: vec![bob.user_id()],
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+    accept_invite(&bob, &a).await;
+    let bob_timeline = bob.timeline(&a).await.unwrap();
+    let timeline = Arc::new(alice.timeline(&a).await.unwrap());
+    let list = alice.room_list().await.unwrap();
+    let alice = Arc::new(alice);
+    let mut main = Main::new(alice.clone());
+    main.account.verified = Some(true);
+    let open = Room::new(
+        alice.room(&a).unwrap(),
+        timeline.clone(),
+        alice.draft_keeper(&a),
+    );
+    main.pane.shown = Shown::Open(open);
+    let mut app = app(Screen::Main(Box::new(main)), Mode::Light);
+
+    let unread = |state: &RoomListState| {
+        (state.rooms.iter().find(|r| r.id == a)).map_or(0, |r| r.unread_messages)
+    };
+    let wait_until = |read: bool| {
+        let list = &list;
+        async move {
+            tokio::time::timeout(TIMEOUT, list.wait_for(|s| (unread(s) == 0) == read))
+                .await
+                .unwrap()
+        }
+    };
+    // Bob's `n`th message, in the open room's rows as they reach the app.
+    let arrives = async |app: &mut App, n: usize| {
+        let from_bob = |rows: &Arc<Vec<Row>>| {
+            (rows.iter().filter_map(Row::event))
+                .filter(|event| event.sender.id == bob.user_id())
+                .count()
+                >= n
+        };
+        let rows = tokio::time::timeout(TIMEOUT, timeline.rows().wait_for(from_bob))
+            .await
+            .unwrap();
+        messages_of(app.update(room::Message::Timeline(rows).to(&a))).await;
+    };
+
+    let _ = app.update(Message::Window(window::Message::Focused(false)));
+    send(&bob_timeline, "While away").await;
+    wait_until(false).await;
+    arrives(&mut app, 1).await;
+    assert_eq!(unread(&list.get()), 1, "away from the window");
+    messages_of(app.update(Message::Window(window::Message::Focused(true)))).await;
+    wait_until(true).await;
+
+    send(&bob_timeline, "While here").await;
+    wait_until(false).await;
+    arrives(&mut app, 2).await;
+    wait_until(true).await;
 }
 
 /// A room that failed to open says so in the notice bar, offering to open

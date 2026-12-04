@@ -343,7 +343,12 @@ impl App {
                     } else {
                         Task::none()
                     };
-                    Task::batch([input, reconnect])
+                    // What arrived meanwhile in the open room is read now.
+                    let read = match main.pane.room() {
+                        Some(room) if focused => room.mark_read(),
+                        _ => Task::none(),
+                    };
+                    Task::batch([input, reconnect, read])
                 }
                 _ => Task::none(),
             },

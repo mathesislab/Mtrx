@@ -4,7 +4,7 @@ use std::{path::PathBuf, sync::Arc, time::Duration};
 
 use iced::{Task, widget::text_editor};
 use mtrx_core::{
-    Connection, Draft, DraftKeeper, OwnedEventId, OwnedRoomId, RoomLists, Session, UserId,
+    Connection, Draft, DraftKeeper, OwnedEventId, OwnedRoomId, RoomLists, Row, Session, UserId,
 };
 
 use super::{Load, Message, Older, Room, SENDING_CLOCK, Scroll, TIMELINE, scroll, scroll_to_row};
@@ -46,10 +46,15 @@ impl Room {
         let id = self.id.clone();
         match message {
             Message::Timeline(rows) => {
-                let grew = rows.len() != self.rows.len();
+                // A message arrived, read if the window is in use.
+                let arrived = newest_message(&rows) != newest_message(&self.rows);
                 self.rows = rows;
                 self.find_again();
-                let read = if grew { self.mark_read() } else { Task::none() };
+                let read = if arrived && cx.window.focused {
+                    self.mark_read()
+                } else {
+                    Task::none()
+                };
                 let clocks = self.sending_changed().into_iter().map(|row| {
                     let id = id.clone();
                     Task::perform(tokio::time::sleep(SENDING_CLOCK), move |()| {
@@ -495,6 +500,9 @@ impl Room {
         )
     }
 
+    /// Mark the room read up to its newest event: on opening it, on a
+    /// message arriving while the window is in use, and on coming back to
+    /// the window.
     pub fn mark_read(&self) -> Task<app::Message> {
         let timeline = self.timeline.clone();
         task::background(
@@ -573,4 +581,13 @@ fn attach(room: OwnedRoomId, paths: Vec<PathBuf>) -> Task<app::Message> {
     Task::perform(media::read_attached(paths), move |attached| {
         Message::Attached(attached).to(&room)
     })
+}
+
+/// The newest message's [`Event::id`](mtrx_core::Event::id), stable as a
+/// local echo becomes the remote event.
+fn newest_message(rows: &[Row]) -> Option<&str> {
+    rows.iter()
+        .rev()
+        .find_map(Row::event)
+        .map(|event| event.id.as_str())
 }
