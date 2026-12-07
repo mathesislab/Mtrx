@@ -484,6 +484,26 @@ needed. Do not turn signing off (`CODE_SIGNING_ALLOWED=NO`): an unsigned app
 has no application identifier, and the Keychain refuses it ("A required
 entitlement is not present"), so no account can be opened.
 
+On a phone (paired, Developer Mode on), from the repository root; `<TEAM>`
+is your team id, which the project leaves unset, and `<UDID>` comes from
+`xcrun devicectl list devices`:
+
+```
+env -u LIBRARY_PATH xcodebuild build -project apps/ios/Mtrx.xcodeproj \
+  -scheme Mtrx -configuration Release -destination 'generic/platform=iOS' \
+  -derivedDataPath target/ios-device -allowProvisioningUpdates \
+  DEVELOPMENT_TEAM=<TEAM>
+xcrun devicectl device install app --device <UDID> \
+  target/ios-device/Build/Products/Release-iphoneos/Mtrx.app
+```
+
+Run `scripts/build-ios-ffi.sh` first only if `crates/` changed outside the
+desktop app since the package was built; otherwise the build only compiles
+Swift and signs. `env -u LIBRARY_PATH` keeps a macOS `LIBRARY_PATH` out of
+the iOS link. With a free Apple ID the signature lasts 7 days; to renew it,
+run both commands again. Installing over the app keeps its data; deleting it
+first does not.
+
 CI (`.github/workflows/ios.yml`): builds the package with the script, the
 app (Release) for the simulator, runs the unit tests on the first iPhone
 simulator, starts the app there (it must still run after 15 s, without a
@@ -496,7 +516,7 @@ tried against a server (only the models' unit tests and the sign-in screen
 are checked so far; the CI start does not check which screen shows; the
 stage 3 room was seen in the simulator with made-up items only);
 opening images full size and
-files (`mediaFile`); answering invites; a build for devices (signing).
+files (`mediaFile`); answering invites.
 
 ## 4. Android app
 
