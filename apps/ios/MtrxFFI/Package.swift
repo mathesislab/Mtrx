@@ -25,7 +25,9 @@ let package = Package(
                 .linkedFramework("SystemConfiguration"),
                 .linkedFramework("CoreFoundation"),
                 // Export the Swift API only: the linker drops what it does not
-                // use of the Rust library.
+                // use of the Rust library. Xcode passes this on to the app, which
+                // so has no debug dylib (ENABLE_DEBUG_DYLIB): its main function
+                // would be hidden in there, and the app could not start.
                 .unsafeFlags(["-Xlinker", "-exported_symbol", "-Xlinker", "_$s*", "-Xlinker", "-dead_strip"]),
             ]
         ),
