@@ -133,6 +133,10 @@ impl Room {
                 Some(Popup::ConfirmDelete(row)) => Some(row.as_str()),
                 _ => None,
             },
+            confirm_report: match popup {
+                Some(Popup::ConfirmReport(row)) => Some(row.as_str()),
+                _ => None,
+            },
             editing: self.editing.as_ref(),
             fields,
         };
@@ -581,6 +585,7 @@ struct Context<'a, 'b> {
     /// The user's most used emoji.
     frequent_emoji: &'b [String],
     confirm_delete: Option<&'b str>,
+    confirm_report: Option<&'b str>,
     /// The message being edited in place, if any.
     editing: Option<&'a InlineEdit>,
     /// Our messages waiting to disappear, and the time.
@@ -830,6 +835,9 @@ fn event_view<'a>(
     };
     if context.confirm_delete == Some(event.id.as_str()) {
         item = item.push(actions::confirm_delete(context.room, event));
+    }
+    if context.confirm_report == Some(event.id.as_str()) {
+        item = item.push(actions::confirm_report(context.room, event));
     }
 
     // The avatar starts a group; follow-ups show their time there on hover.

@@ -108,7 +108,7 @@ struct MessageMenu: View {
     }
 
     private func button(_ entry: MessageAction) -> some View {
-        row(symbol: entry.symbol, title: entry.title, destructive: entry == .delete) {
+        row(symbol: entry.symbol, title: entry.title, destructive: entry == .delete || entry == .report) {
             choose(entry)
         }
     }

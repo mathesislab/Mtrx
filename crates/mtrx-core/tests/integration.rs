@@ -3482,3 +3482,78 @@ async fn a_pause_holds_back_notifications() -> Result<()> {
     ));
     Ok(())
 }
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs local Synapse (testserver/run.sh)"]
+async fn blocking_and_reporting() -> Result<()> {
+    let (name, a) = new_user("block").await?;
+    let b = login(&name).await?;
+    let (_, bob) = new_user("block-bob").await?;
+    let (alice_id, bob_id) = (a.session.user_id(), bob.session.user_id());
+    let room = bob
+        .session
+        .create_room(NewRoom {
+            name: Some("block".into()),
+            invite: vec![alice_id.clone()],
+            ..Default::default()
+        })
+        .await?;
+    let invited = |state: &mtrx_core::RoomListState| {
+        (state.rooms.iter()).any(|r| r.id == room && r.membership == Membership::Invited)
+    };
+    wait_for(
+        "the invite",
+        a.session.room_list().await?.updates(),
+        invited,
+    )
+    .await?;
+    // The SDK says "invited" just before it has stored the invite's members.
+    let invite = a.session.room(&room)?;
+    let inviter = timeout("the inviter", async {
+        loop {
+            if let Some(user) = invite.inviter().await {
+                return user;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    })
+    .await?;
+    assert_eq!(inviter.id, bob_id);
+    join_synced(&a, &room, "block").await?;
+    assert_eq!(a.session.room(&room)?.inviter().await, None);
+
+    let theirs = bob.session.timeline(&room).await?;
+    let sent = send_text(&theirs, "buy now").await?;
+    let timeline = a.session.timeline(&room).await?;
+    let shown = |entries: &Vec<TimelineEntry>| has_message(entries, "buy now");
+    wait_for("Bob's message", timeline.updates(), shown).await?;
+    wait_for("Report offered", timeline.rows().updates(), |rows| {
+        actions(rows, &sent).contains(&MessageAction::Report)
+    })
+    .await?;
+    a.session
+        .report_message(room.clone(), sent.clone(), "Spam")
+        .await?;
+    a.session.report_user(bob_id.clone(), "Spam").await?;
+
+    // Blocked on A: shown at once, on B too, and Bob's message goes.
+    assert!(a.session.ignore_user(&alice_id).await.is_err());
+    a.session.ignore_user(&bob_id).await?;
+    assert!(a.session.ignored_users().0.contains(&bob_id));
+    wait_for(
+        "blocked on b",
+        b.session.ignored_users_updates().updates(),
+        |ignored| ignored.0.contains(&bob_id),
+    )
+    .await?;
+    wait_for("Bob's message gone", timeline.updates(), |e| !shown(e)).await?;
+
+    a.session.unignore_user(&bob_id).await?;
+    wait_for(
+        "unblocked on b",
+        b.session.ignored_users_updates().updates(),
+        |ignored| ignored.0.is_empty(),
+    )
+    .await?;
+    Ok(())
+}

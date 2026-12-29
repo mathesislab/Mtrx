@@ -51,7 +51,13 @@ class TimelineRowsTest {
         assertEquals("bob joined", (rows[4] as StateRow).text)
         val alices = rows[2] as EventRow
         assertTrue(alices.showSender && alices.avatarColumn)
-        assertEquals(listOf(MessageAction.REACT, MessageAction.REPLY, MessageAction.COPY, MessageAction.SELECT_TEXT), alices.actions)
+        assertEquals(
+            listOf(
+                MessageAction.REACT, MessageAction.REPLY, MessageAction.COPY, MessageAction.SELECT_TEXT,
+                MessageAction.REPORT,
+            ),
+            alices.actions,
+        )
         // Our own messages show no sender.
         assertFalse((rows[5] as EventRow).showSender)
         assertEquals("2", latestEventId(rows))

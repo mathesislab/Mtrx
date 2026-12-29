@@ -337,6 +337,39 @@ final class FakeSession: Session, @unchecked Sendable {
         return FakeTaskHandle(noHandle: .init())
     }
 
+    /// What `subscribeIgnoredUsers` gives, now and on every change.
+    var ignored: [String] = [] {
+        didSet { ignoredListener?.onUpdate(users: ignored) }
+    }
+    var ignoredListener: IgnoredUsersListener?
+
+    override func subscribeIgnoredUsers(listener: IgnoredUsersListener) -> TaskHandle {
+        ignoredListener = listener
+        listener.onUpdate(users: ignored)
+        return FakeTaskHandle(noHandle: .init())
+    }
+
+    override func ignoreUser(userId: String) async throws {
+        try change("block \(userId)")
+        ignored.append(userId)
+    }
+
+    override func unignoreUser(userId: String) async throws {
+        try change("unblock \(userId)")
+        ignored.removeAll { $0 == userId }
+    }
+
+    override func reportMessage(roomId: String, eventId: String, reason: String) async throws {
+        try change("report \(roomId) \(eventId): \(reason)")
+    }
+
+    override func reportUser(userId: String, reason: String) async throws {
+        try change("report \(userId): \(reason)")
+    }
+
+    /// Who sent the invites (`Room.inviter`).
+    var inviter: User?
+
     override func pauseMenu() -> [PauseMenuItem] {
         [
             PauseMenuItem(entry: .pause(pause: .hour), title: "For 1 hour"),
@@ -673,6 +706,8 @@ final class FakeRoom: Room, @unchecked Sendable {
 
     override func members() async throws -> [Member] { session.memberList }
 
+    override func inviter() async -> User? { session.inviter }
+
     override func setPinned(eventId: String, pin: Bool) async throws {
         try session.change("pin \(eventId) \(pin)")
     }
@@ -951,8 +986,8 @@ enum Make {
         if event.editable {
             actions.append(.edit)
         }
-        if event.own && sent && event.content != .redacted {
-            actions.append(.delete)
+        if sent && event.content != .redacted {
+            actions.append(event.own ? .delete : .report)
         }
         switch event.sendState {
         case .failed: actions += [.retry, .unsend]

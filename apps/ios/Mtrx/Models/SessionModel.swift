@@ -18,6 +18,8 @@ final class SessionModel: ObservableObject {
     let downloads: DownloadsModel
     /// Pausing notifications and quiet hours.
     let quiet: QuietModel
+    /// The people blocked, and reports.
+    let moderation: ModerationModel
     let rooms: RoomListModel
     let home: HomeNavigation
     let encryption: EncryptionModel
@@ -48,6 +50,7 @@ final class SessionModel: ObservableObject {
         presence = PresenceModel(session: session, defaults: defaults)
         downloads = DownloadsModel(session: session)
         quiet = QuietModel(session: session)
+        moderation = ModerationModel(session: session)
         userId = session.userId()
         deviceId = session.deviceId()
         homeserver = session.homeserver()
@@ -69,6 +72,7 @@ final class SessionModel: ObservableObject {
         }
         downloads.start()
         quiet.start()
+        moderation.start()
         let limit = Feed<TimeInterval>()
         work.follow(session.subscribeDisappearingLimit(listener: limit), limit) { [weak self] in
             self?.disappearingLimit = $0
@@ -180,14 +184,18 @@ final class SessionModel: ObservableObject {
         }, failed: failed)
     }
 
-    /// Decline an invite, and say `done`; a failure goes to `failed`.
+    /// Decline an invite, blocking who sent it first if given (`blocking`,
+    /// a user ID), and say `done`; a failure goes to `failed`.
     @discardableResult
     func decline(
-        _ room: RoomSummary, done: @escaping @MainActor () -> Void = {},
+        _ room: RoomSummary, blocking: String? = nil, done: @escaping @MainActor () -> Void = {},
         failed: @escaping @MainActor (String) -> Void
     ) -> Task<Void, Never> {
         let session = self.session
         return work.request({
+            if let blocking {
+                try await session.ignoreUser(userId: blocking)
+            }
             try await session.room(roomId: room.id).leave()
             self.home.left(room.id)
             done()

@@ -240,6 +240,16 @@ class TimelineViewModel(
         }
     }
 
+    override fun report(eventId: String, reason: String) {
+        actions.launch {
+            try {
+                session.reportMessage(roomId, eventId, reason)
+            } catch (e: MtrxException) {
+                _error.value = describe(e)
+            }
+        }
+    }
+
     override fun file(media: Media, eventId: String?, use: FileUse) {
         actions.launch {
             val stopped = _downloads.value[media.source]?.takeIf { it.stopped }

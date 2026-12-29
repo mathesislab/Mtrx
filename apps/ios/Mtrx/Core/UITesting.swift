@@ -100,6 +100,11 @@ private final class UITestSession: Session, @unchecked Sendable {
         UITestHandle(noHandle: .init())
     }
 
+    override func subscribeIgnoredUsers(listener: IgnoredUsersListener) -> TaskHandle {
+        listener.onUpdate(users: [])
+        return UITestHandle(noHandle: .init())
+    }
+
     override func subscribeQuiet(listener: QuietListener) -> TaskHandle {
         let hours = QuietHours(
             on: false, fromMinute: 22 * 60, toMinute: 7 * 60, days: [.mon, .tue, .wed, .thu, .fri, .sat, .sun])
