@@ -20,5 +20,8 @@ npx wrangler secret put APNS_KEY < AuthKey_XXXXXXXXXX.p8
 npx wrangler secret put APNS_KEY_ID
 ```
 
+This is the key made for Apple's production service. Do the same with the
+sandbox's key for `APNS_SANDBOX_KEY` and `APNS_SANDBOX_KEY_ID`.
+
 Deploy a change with `npx wrangler deploy`. The free plan covers 100,000
 requests a day.

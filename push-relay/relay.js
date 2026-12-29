@@ -6,10 +6,15 @@
 
 const PATH = "/_matrix/push/v1/notify";
 const TOPIC = "org.mathesislab.mtrx";
-/** The pusher's `app_id`: APNs' host for it. Builds from Xcode get sandbox tokens. */
-const HOSTS = {
-  [TOPIC]: "https://api.push.apple.com",
-  [`${TOPIC}.dev`]: "https://api.sandbox.push.apple.com",
+/** The pusher's `app_id`: APNs' host for it, and the secrets with the key
+ * Apple takes there. Builds from Xcode get sandbox tokens. */
+const SERVICES = {
+  [TOPIC]: { host: "https://api.push.apple.com", key: "APNS_KEY", keyId: "APNS_KEY_ID" },
+  [`${TOPIC}.dev`]: {
+    host: "https://api.sandbox.push.apple.com",
+    key: "APNS_SANDBOX_KEY",
+    keyId: "APNS_SANDBOX_KEY_ID",
+  },
 };
 /** APNs' reasons for a token that will never work again. */
 const GONE = new Set(["BadDeviceToken", "DeviceTokenNotForTopic", "Unregistered", "ExpiredToken"]);
@@ -67,12 +72,12 @@ export function payloadOf({ event_id, room_id, counts }) {
 
 /** "sent", "rejected" (the homeserver forgets the token) or "retry". */
 async function push(device, notification, payload, env, send, seconds) {
-  const host = Object.hasOwn(HOSTS, device?.app_id ?? "") ? HOSTS[device.app_id] : null;
+  const service = Object.hasOwn(SERVICES, device?.app_id ?? "") ? SERVICES[device.app_id] : null;
   // Hexadecimal, as the app writes it: nothing else gets into the URL.
-  if (!host || !/^[0-9a-f]{64,200}$/i.test(device.pushkey)) return "rejected";
+  if (!service || !/^[0-9a-f]{64,200}$/i.test(device.pushkey)) return "rejected";
   const event = notification.event_id;
   const headers = {
-    authorization: `bearer ${await providerToken(env, seconds)}`,
+    authorization: `bearer ${await providerToken(env[service.key], env[service.keyId], env.APNS_TEAM_ID, seconds)}`,
     "apns-topic": TOPIC,
     "apns-push-type": "alert",
     "apns-priority": event && notification.prio !== "low" ? "10" : "5",
@@ -81,7 +86,7 @@ async function push(device, notification, payload, env, send, seconds) {
   if (typeof event === "string" && /^[\x21-\x7e]{1,64}$/.test(event)) headers["apns-collapse-id"] = event;
   let response;
   try {
-    response = await send(`${host}/3/device/${device.pushkey}`, { method: "POST", headers, body: payload });
+    response = await send(`${service.host}/3/device/${device.pushkey}`, { method: "POST", headers, body: payload });
   } catch {
     return "retry";
   }
@@ -93,14 +98,16 @@ async function push(device, notification, payload, env, send, seconds) {
   return "retry";
 }
 
-let cached = null;
+/** The last token of each key, by key ID. */
+const issued = new Map();
 
 /** The JWT that shows APNs we own the app. Every instance of the Worker
  * issues it at the same half hours, so Apple sees no more than one time. */
-export async function providerToken({ APNS_KEY, APNS_KEY_ID, APNS_TEAM_ID }, seconds) {
+export async function providerToken(pem, keyId, teamId, seconds) {
   const iat = Math.floor(seconds / TOKEN_PERIOD) * TOKEN_PERIOD;
-  if (cached?.iat === iat && cached.key === APNS_KEY) return cached.token;
-  const der = APNS_KEY.replace(/-----[^-]+-----|\s/g, "");
+  const last = issued.get(keyId);
+  if (last?.iat === iat && last.pem === pem) return last.token;
+  const der = pem.replace(/-----[^-]+-----|\s/g, "");
   const key = await crypto.subtle.importKey(
     "pkcs8",
     Uint8Array.from(atob(der), (c) => c.charCodeAt(0)),
@@ -109,14 +116,15 @@ export async function providerToken({ APNS_KEY, APNS_KEY_ID, APNS_TEAM_ID }, sec
     ["sign"],
   );
   const part = (value) => base64url(new TextEncoder().encode(JSON.stringify(value)));
-  const claims = `${part({ alg: "ES256", kid: APNS_KEY_ID.trim() })}.${part({ iss: APNS_TEAM_ID, iat })}`;
+  const claims = `${part({ alg: "ES256", kid: keyId.trim() })}.${part({ iss: teamId, iat })}`;
   const signature = await crypto.subtle.sign(
     { name: "ECDSA", hash: "SHA-256" },
     key,
     new TextEncoder().encode(claims),
   );
-  cached = { iat, key: APNS_KEY, token: `${claims}.${base64url(new Uint8Array(signature))}` };
-  return cached.token;
+  const token = `${claims}.${base64url(new Uint8Array(signature))}`;
+  issued.set(keyId, { iat, pem, token });
+  return token;
 }
 
 function base64url(bytes) {

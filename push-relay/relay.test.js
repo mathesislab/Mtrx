@@ -5,9 +5,12 @@ import { test } from "node:test";
 import { handle, payloadOf, providerToken } from "./relay.js";
 
 const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+const pem = privateKey.export({ type: "pkcs8", format: "pem" });
 const env = {
-  APNS_KEY: privateKey.export({ type: "pkcs8", format: "pem" }),
+  APNS_KEY: pem,
   APNS_KEY_ID: "KEY1234567\n",
+  APNS_SANDBOX_KEY: pem,
+  APNS_SANDBOX_KEY_ID: "SANDBOX123",
   APNS_TEAM_ID: "E94YRF6PT3",
 };
 const token = "ab".repeat(32);
@@ -47,9 +50,11 @@ test("a message goes to Apple, its IDs only", async () => {
   });
 });
 
-test("a build from Xcode goes to the sandbox, for the same app", async () => {
+test("a build from Xcode goes to the sandbox, with its key, for the same app", async () => {
   const { sent } = await post({ ...message, devices: [{ ...device, app_id: "org.mathesislab.mtrx.dev" }] });
   assert.ok(sent[0].url.startsWith("https://api.sandbox.push.apple.com/"));
+  const [header] = sent[0].headers.authorization.replace("bearer ", "").split(".");
+  assert.equal(JSON.parse(Buffer.from(header, "base64url")).kid, "SANDBOX123");
   assert.equal(sent[0].headers["apns-topic"], "org.mathesislab.mtrx");
 });
 
@@ -89,13 +94,14 @@ test("bad requests", async () => {
 
 test("the provider token is signed by the key and kept for half an hour", async () => {
   const seconds = now / 1000;
-  const jwt = await providerToken(env, seconds);
+  const issue = (at) => providerToken(pem, env.APNS_KEY_ID, env.APNS_TEAM_ID, at);
+  const jwt = await issue(seconds);
   const [header, claims, signature] = jwt.split(".");
   const read = (part) => JSON.parse(Buffer.from(part, "base64url"));
   assert.deepEqual(read(header), { alg: "ES256", kid: "KEY1234567" });
   assert.deepEqual(read(claims), { iss: "E94YRF6PT3", iat: Date.UTC(2026, 11, 29, 10, 0) / 1000 });
   const key = { key: publicKey, dsaEncoding: "ieee-p1363" };
   assert.ok(verify("sha256", Buffer.from(`${header}.${claims}`), key, Buffer.from(signature, "base64url")));
-  assert.equal(await providerToken(env, seconds + 19 * 60), jwt);
-  assert.notEqual(await providerToken(env, seconds + 21 * 60), jwt);
+  assert.equal(await issue(seconds + 19 * 60), jwt);
+  assert.notEqual(await issue(seconds + 21 * 60), jwt);
 });
