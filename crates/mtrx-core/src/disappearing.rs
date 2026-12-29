@@ -845,6 +845,28 @@ mod tests {
         }
     }
 
+    /// As when the program ends: its tasks are gone before the session.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn its_handlers_can_go_last() {
+        let dir = tempfile::tempdir().unwrap();
+        let profile = crate::Profile::new("test", dir.path(), crate::SecretStore::File).unwrap();
+        let session = crate::test_support::offline_session(profile).await.unwrap();
+        let disappearances = Disappearances::load(session.client.clone()).await.unwrap();
+        let Following { _handlers, _sent } = disappearances.follow();
+        drop(disappearances);
+        _sent.0.abort();
+        while !_sent.0.is_finished() {
+            tokio::task::yield_now().await;
+        }
+        let (done, gone) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            drop(_handlers);
+            done.send(()).unwrap();
+        });
+        gone.recv_timeout(Duration::from_secs(10))
+            .expect("the handlers are removed");
+    }
+
     #[test]
     fn due_after_read_or_at_most() {
         let t = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000);
