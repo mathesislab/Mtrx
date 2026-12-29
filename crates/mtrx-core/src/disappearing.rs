@@ -383,13 +383,20 @@ impl Disappearances {
     }
 
     /// Follow what we send, receipts and members.
+    ///
+    /// The handlers hold it weakly: dropping it removes `modes`' handler,
+    /// which would wait forever while the SDK, removing one of these, drops
+    /// the last reference.
     pub(crate) fn follow(self: &Arc<Self>) -> Following {
         let client = &self.client;
-        let this = self.clone();
+        let this = Arc::downgrade(self);
         let synced =
             client.add_event_handler(move |event: Raw<AnySyncTimelineEvent>, room: Room| {
-                let this = this.clone();
+                let this = this.upgrade();
                 async move {
+                    let Some(this) = this else {
+                        return;
+                    };
                     let Ok(own) = event.deserialize_as_unchecked::<Own>() else {
                         return;
                     };
@@ -398,15 +405,23 @@ impl Disappearances {
                     }
                 }
             });
-        let this = self.clone();
+        let this = Arc::downgrade(self);
         let receipts = client.add_event_handler(move |_: SyncReceiptEvent, room: Room| {
-            let this = this.clone();
-            async move { this.nudge_if_waiting(room.room_id()) }
+            let this = this.upgrade();
+            async move {
+                if let Some(this) = this {
+                    this.nudge_if_waiting(room.room_id());
+                }
+            }
         });
-        let this = self.clone();
+        let this = Arc::downgrade(self);
         let members = client.add_event_handler(move |_: SyncRoomMemberEvent, room: Room| {
-            let this = this.clone();
-            async move { this.nudge_if_waiting(room.room_id()) }
+            let this = this.upgrade();
+            async move {
+                if let Some(this) = this {
+                    this.nudge_if_waiting(room.room_id());
+                }
+            }
         });
         let this = self.clone();
         let mut updates = client.send_queue().subscribe();
@@ -863,8 +878,12 @@ mod tests {
             drop(_handlers);
             done.send(()).unwrap();
         });
-        gone.recv_timeout(Duration::from_secs(10))
-            .expect("the handlers are removed");
+        let gone = gone.recv_timeout(Duration::from_secs(10));
+        if gone.is_err() {
+            // Dropped, it would wait for the same lock.
+            std::mem::forget(session);
+        }
+        gone.expect("the handlers are removed");
     }
 
     #[test]
