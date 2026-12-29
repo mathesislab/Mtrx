@@ -215,6 +215,8 @@ pub enum Popup {
     Unsent(String),
     /// Confirm deleting a timeline row's message.
     ConfirmDelete(String),
+    /// Confirm reporting a timeline row's message.
+    ConfirmReport(String),
     /// The menu of a field one writes in.
     FieldMenu(Field, edit_menu::Menu),
     /// The emoji panel of a field one writes in.

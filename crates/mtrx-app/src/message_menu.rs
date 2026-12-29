@@ -1,5 +1,5 @@
 //! A message's menu (right-click, or "⋯" in its toolbar): copying the
-//! selection or the message, pinning it, math as a picture, and a file or
+//! selection or the message, pinning it, reporting it, math as a picture, and a file or
 //! image; or, right-clicking a link in it, the link's.
 
 use mtrx_core::{EventContent, MediaKind, MessageAction, MessageRow, OwnedRoomId};
@@ -34,15 +34,15 @@ pub fn offers(row: &MessageRow, math_shown: bool) -> bool {
     math_shown
         || message.media.is_some()
         || row.actions.iter().any(|action| match action {
-            MessageAction::Copy => true,
+            MessageAction::Copy | MessageAction::Report => true,
             MessageAction::Pin | MessageAction::Unpin => row.event.event_id.is_some(),
             _ => false,
         })
 }
 
 /// What the menu offers for the message of `row` in `room`, in order.
-/// First its actions not in the toolbar (Copy, Pin or Unpin; its text is
-/// selected in place), then its file's and its math's. `in_selection`: the
+/// First its actions not in the toolbar (Copy, Pin or Unpin, Report; its
+/// text is selected in place), then its file's and its math's. `in_selection`: the
 /// message is (partly) in the timeline's selection, which Copy then
 /// copies; else Copy copies the message, as a selection of all of it
 /// would.
@@ -73,6 +73,13 @@ pub fn entries(
                         .map(|id| pins::menu_item(room, id, pinned).into()),
                 );
             }
+            MessageAction::Report => entries.push(
+                Item::new(
+                    "Report…",
+                    act(room, actions::Message::AskReport(row.event.id.clone())),
+                )
+                .into(),
+            ),
             _ => {}
         }
     }
@@ -237,7 +244,10 @@ mod tests {
         let html = r#"Flux <span data-mx-maths="q=-k\nabla T"><code>q</code></span>, see <a href="https://example.org/a">data</a>"#;
         let text = row(message(MessageKind::Text, html));
         let items = checked_entries(&text, true, false);
-        assert_eq!(labels(&items), ["Copy", "Pin", "Copy image", "Save image…"]);
+        assert_eq!(
+            labels(&items),
+            ["Copy", "Pin", "Report…", "Copy image", "Save image…"]
+        );
         assert!(
             matches!(act_of(&items[0]), Some(actions::Message::Copy(all)) if all.text == r"Flux $q=-k\nabla T$, see data"),
             "as shown, math as LaTeX"
@@ -249,7 +259,7 @@ mod tests {
         // Until the math is typeset, there is no picture.
         assert_eq!(
             labels(&checked_entries(&text, false, false)),
-            ["Copy", "Pin"]
+            ["Copy", "Pin", "Report…"]
         );
         // In the selection, Copy copies the selection.
         assert!(matches!(
@@ -261,16 +271,17 @@ mod tests {
         let mut file = message(MessageKind::File, "report.pdf");
         file.media = Some(media("report.pdf", MediaKind::File));
         let items = checked_entries(&row(file.clone()), false, false);
-        assert_eq!(labels(&items), ["Copy", "Pin", "Save as…"]);
+        assert_eq!(labels(&items), ["Copy", "Pin", "Report…", "Save as…"]);
+        assert!(matches!(act_of(&items[2]), Some(actions::Message::AskReport(row)) if row == "a"));
         assert!(matches!(
-            chosen(&items[2]),
+            chosen(&items[3]),
             app::Message::Media(media::Message::Downloads(downloads::Message::SaveAs(saved)))
                 if saved.media.filename == "report.pdf" && saved.room == room()
         ));
         file.media = Some(media("ice.png", MediaKind::Image));
         assert_eq!(
             labels(&checked_entries(&row(file), false, false)),
-            ["Copy", "Pin", "Copy image", "Save as…"]
+            ["Copy", "Pin", "Report…", "Copy image", "Save as…"]
         );
     }
 
