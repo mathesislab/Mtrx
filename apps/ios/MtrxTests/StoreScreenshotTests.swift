@@ -63,7 +63,7 @@ final class StoreScreenshotTests: XCTestCase {
         session.fakeTimeline.initialRows = Samples.audio
         model.home.tab = .rooms
         model.home.roomsPath = ["!field"]
-        try await picture("5-dark", "Voice messages,\ncalls and links", dark: true, wait: 2, HomeView())
+        try await picture("5-dark", "Calls and links,\none tap away", dark: true, wait: 2, HomeView())
     }
 
     // MARK: Drawing
