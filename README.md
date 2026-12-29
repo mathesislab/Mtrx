@@ -138,5 +138,9 @@ In short: if you distribute Mtrx or a program built on it, or run a modified
 version for others over a network (a bot, bridge or hosted client), you must
 make its source code available under the same licence.
 
+App stores: as an additional permission under section 7 of that license, you
+may distribute Mtrx through an app store whose terms conflict with it; see
+[LICENSE-APP-STORES.md](LICENSE-APP-STORES.md).
+
 The code up to and including commit 35a7290 (20 October 2026) was published
 under the MIT licence.
