@@ -24,7 +24,7 @@ final class ScreenshotTests: XCTestCase {
         await eventually { self.session.roomListListener != nil }
         session.roomListListener?.onUpdate(lists: Screens.rooms)
         await eventually { self.model.rooms.loaded }
-        app = AppModel(core: FakeMtrx(noHandle: .init()), browser: FakeBrowser())
+        app = AppModel(core: FakeMtrx(noHandle: .init()), browser: FakeBrowser(), push: PushModel(system: FakePushSystem()))
     }
 
     override func tearDown() async throws {
@@ -338,6 +338,7 @@ final class ScreenshotTests: XCTestCase {
         window.rootViewController = UIHostingController(
             rootView: view
                 .environmentObject(app)
+                .environmentObject(app.push)
                 .account(model))
         window.makeKeyAndVisible()
         defer { window.isHidden = true }

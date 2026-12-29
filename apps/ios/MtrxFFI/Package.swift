@@ -7,7 +7,8 @@ let package = Package(
     name: "MtrxFFI",
     platforms: [.iOS(.v16)],
     products: [
-        .library(name: "MtrxFFI", targets: ["MtrxFFI"]),
+        // Dynamic: the app and its notification extension share one copy.
+        .library(name: "MtrxFFI", type: .dynamic, targets: ["MtrxFFI"]),
     ],
     targets: [
         // The static library, its C header and module map (module mtrxFFI).
@@ -23,6 +24,11 @@ let package = Package(
                 // Proxy settings (reqwest).
                 .linkedFramework("SystemConfiguration"),
                 .linkedFramework("CoreFoundation"),
+                // Export the Swift API only: the linker drops what it does not
+                // use of the Rust library. Xcode passes this on to the app, which
+                // so has no debug dylib (ENABLE_DEBUG_DYLIB): its main function
+                // would be hidden in there, and the app could not start.
+                .unsafeFlags(["-Xlinker", "-exported_symbol", "-Xlinker", "_$s*", "-Xlinker", "-dead_strip"]),
             ]
         ),
     ]

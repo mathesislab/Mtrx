@@ -114,6 +114,27 @@ final class HomeNavigation: ObservableObject {
         }
     }
 
+    /// The room or chat on screen.
+    var openRoom: String? {
+        Self.openRoom(tab, chats: chatsPath, rooms: roomsPath)
+    }
+
+    /// `openRoom` now and on every change.
+    var openRoomChanges: AnyPublisher<String?, Never> {
+        $tab.combineLatest($chatsPath, $roomsPath)
+            .map { Self.openRoom($0, chats: $1, rooms: $2) }
+            .removeDuplicates()
+            .eraseToAnyPublisher()
+    }
+
+    private static func openRoom(_ tab: HomeTab, chats: [String], rooms: [String]) -> String? {
+        switch tab {
+        case .chats: return chats.last
+        case .rooms: return rooms.last
+        case .spaces, .settings: return nil
+        }
+    }
+
     /// We left a room, or declined an invite: it goes from where it shows.
     func left(_ id: String) {
         roomsPath.removeAll { $0 == id }
