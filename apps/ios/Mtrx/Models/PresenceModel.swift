@@ -10,7 +10,7 @@ import os
 @MainActor
 final class PresenceModel: ObservableObject {
     private static let sharingKey = "sharePresence"
-    private static let log = Logger(subsystem: "org.mtrx.Mtrx", category: "presence")
+    private static let log = Logger(subsystem: "org.mathesislab.mtrx", category: "presence")
 
     /// The last presences read, by user ID; a user missing shows nothing.
     @Published private(set) var presences: [String: Presence] = [:]

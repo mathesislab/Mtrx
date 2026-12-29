@@ -3,13 +3,13 @@ import MtrxFFI
 import Security
 
 /// The library's secrets (access tokens, the store passphrase) as generic
-/// passwords in the Keychain: service `org.mtrx.Mtrx`, account = the key.
+/// passwords in the Keychain: service `org.mathesislab.mtrx`, account = the key.
 /// Readable after the first unlock (so sync can resume in the background)
 /// and never leaving this device.
 final class KeychainSecrets: SecretBackend {
     let service: String
 
-    init(service: String = "org.mtrx.Mtrx") {
+    init(service: String = "org.mathesislab.mtrx") {
         self.service = service
     }
 
