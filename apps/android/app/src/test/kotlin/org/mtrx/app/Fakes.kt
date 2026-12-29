@@ -408,6 +408,8 @@ class FakeSession : Session(NoHandle) {
     var ownersOffered = false
     val created = mutableListOf<NewRoom>()
 
+    override suspend fun reportMessage(roomId: String, eventId: String, reason: String) = call("report $roomId $eventId: $reason")
+
     suspend fun call(record: String) {
         roomCalls += record
         roomGate?.await()
@@ -1319,7 +1321,7 @@ fun actionsOf(event: TimelineEvent): List<MessageAction> = buildList {
         if (message.body.isNotEmpty()) addAll(listOf(MessageAction.COPY, MessageAction.SELECT_TEXT))
     }
     if (event.editable) add(MessageAction.EDIT)
-    if (event.own && sent && event.content !is EventContent.Redacted) add(MessageAction.DELETE)
+    if (sent && event.content !is EventContent.Redacted) add(if (event.own) MessageAction.DELETE else MessageAction.REPORT)
     when (event.sendState) {
         is SendState.Failed -> addAll(listOf(MessageAction.RETRY, MessageAction.UNSEND))
         SendState.Sending, SendState.Waiting -> add(MessageAction.UNSEND)

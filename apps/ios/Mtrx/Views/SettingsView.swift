@@ -117,12 +117,13 @@ private struct RoomListSection: View {
     }
 }
 
-/// Whether others see when we are online or idle, and how long after
+/// Whether others see when we are online or idle, the people blocked, and how long after
 /// sending our disappearing messages go at the latest, each with its
 /// footer.
 private struct PrivacySection: View {
     @EnvironmentObject private var presence: PresenceModel
     @EnvironmentObject private var session: SessionModel
+    @EnvironmentObject private var moderation: ModerationModel
 
     var body: some View {
         Section {
@@ -132,6 +133,13 @@ private struct PrivacySection: View {
             Text("Privacy")
         } footer: {
             Text(presence.available ? "Others see when you are online or idle." : "This server does not share presence.")
+        }
+        Section {
+            NavigationLink {
+                BlockedPeopleView()
+            } label: {
+                LabeledContent("Blocked people", value: moderation.blocked.isEmpty ? "" : "\(moderation.blocked.count)")
+            }
         }
         Section {
             Picker(

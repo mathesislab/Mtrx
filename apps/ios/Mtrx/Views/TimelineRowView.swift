@@ -514,6 +514,7 @@ extension MessageAction {
         case .pin: return "Pin"
         case .unpin: return "Unpin"
         case .delete: return "Delete"
+        case .report: return "Report…"
         case .retry: return "Retry"
         case .unsend: return "Cancel and Put Back"
         }
@@ -529,6 +530,7 @@ extension MessageAction {
         case .pin: return "pin"
         case .unpin: return "pin.slash"
         case .delete: return "trash"
+        case .report: return "exclamationmark.bubble"
         case .retry: return "arrow.clockwise"
         case .unsend: return "arrow.uturn.backward"
         }

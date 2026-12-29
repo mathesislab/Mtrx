@@ -82,7 +82,10 @@ IDs are strings, times `Date`/`Instant`; no Ruma types.
   `pushers() -> [PusherInfo]`. Presence (section 11):
   `presence(userId) -> Presence`,
   `presenceActivity(activity)`, `setPresenceSharing(on)`,
-  `subscribePresence(userIds, listener) -> TaskHandle`.
+  `subscribePresence(userIds, listener) -> TaskHandle`. Blocking and
+  reporting (section 13): `subscribeIgnoredUsers(listener)`,
+  `ignoreUser(userId)`, `unignoreUser(userId)`, `reportMessage(roomId,
+  eventId, reason)`, `reportUser(userId, reason)`; `Room.inviter() -> User?`.
 - `Verification`: `otherUser()`, `accept()`, `state()`, `subscribe(listener)`,
   `confirm()`, `mismatch()`, `cancel()`.
 - `Timeline`: `roomId`, `subscribeRows(listener)`, `paginateBack(events)`,
@@ -1668,6 +1671,23 @@ are in `docs/disappearing.md` (section Phones). The apps, the same on both:
 
 Android's screenshot tests can't call the library, so its composables get
 the choices and words as data from the screen.
+
+## 13. Blocking and reporting
+
+The App Store asks for both where people write to each other.
+- **Blocking** is Matrix's ignore list (account data
+  `m.ignored_user_list`), so it holds on all our devices and in other
+  Matrix apps. The server stops sending the person's messages and invites;
+  the timelines load again without them. They are not told.
+- **Reports** go to the administrators of our own server, with a reason.
+  They can't read an encrypted message, which the apps say.
+- `MessageAction.Report` is offered for others' sent messages, in every app.
+
+iPhone: Report… in the hold menu opens a sheet with the reason and "Also
+block"; a person's info has Block… (Unblock) and Report…; an invite says who
+sent it, with Decline and Block…; Settings → Blocked people lists them, with
+Unblock. Android and the desktop have Report only (the desktop without a
+reason).
 
 ## Later
 

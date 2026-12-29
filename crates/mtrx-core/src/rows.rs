@@ -76,6 +76,8 @@ pub enum MessageAction {
     Unpin,
     /// Delete it for everyone (ours).
     Delete,
+    /// Report it to our server's administrators (others').
+    Report,
     /// Send it again after the server refused it.
     Retry,
     /// Take it out of the send queue (sending, waiting or refused), its
@@ -162,7 +164,7 @@ fn message_row(event: &Event, first_in_group: bool, context: &RowContext) -> Mes
 /// What holding `event` offers: React and Reply once it is sent, Copy and
 /// Select text with a text (a file's caption, not its name), Edit where
 /// allowed, Pin or Unpin where we may,
-/// Delete for our own sent ones; Unsend while not sent, and Retry before it
+/// Delete for our own sent ones, Report for others'; Unsend while not sent, and Retry before it
 /// after a refused send.
 fn actions(event: &Event, context: &RowContext) -> Vec<MessageAction> {
     let mut actions = Vec::new();
@@ -188,8 +190,11 @@ fn actions(event: &Event, context: &RowContext) -> Vec<MessageAction> {
             false => MessageAction::Pin,
         });
     }
-    if event.own && sent.is_some() && event.content != EventContent::Redacted {
-        actions.push(MessageAction::Delete);
+    if sent.is_some() && event.content != EventContent::Redacted {
+        actions.push(match event.own {
+            true => MessageAction::Delete,
+            false => MessageAction::Report,
+        });
     }
     match event.send_state {
         SendState::Failed(_) => actions.extend([MessageAction::Retry, MessageAction::Unsend]),
@@ -595,7 +600,7 @@ mod tests {
 
         assert_eq!(
             actions(message("1", "bob", 0)),
-            [React, Reply, Copy, SelectText]
+            [React, Reply, Copy, SelectText, Report]
         );
         assert_eq!(
             actions(ours("2")),
@@ -650,10 +655,10 @@ mod tests {
             }),
             ..message("7", "bob", 0)
         };
-        assert_eq!(actions(image("ice.png")), [React, Reply]);
+        assert_eq!(actions(image("ice.png")), [React, Reply, Report]);
         assert_eq!(
             actions(image("The ice edge")),
-            [React, Reply, Copy, SelectText]
+            [React, Reply, Copy, SelectText, Report]
         );
     }
 
@@ -668,7 +673,7 @@ mod tests {
         let actions = |event: Event| row(event, &context).actions;
         assert_eq!(
             actions(message("1", "bob", 0)),
-            [React, Reply, Copy, SelectText, Pin]
+            [React, Reply, Copy, SelectText, Pin, Report]
         );
         // Before Delete.
         let ours = Event {
@@ -693,7 +698,7 @@ mod tests {
         // Not where we may not.
         assert_eq!(
             row(message("5", "bob", 0), &in_room()).actions,
-            [React, Reply, Copy, SelectText]
+            [React, Reply, Copy, SelectText, Report]
         );
     }
 }

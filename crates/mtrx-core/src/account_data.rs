@@ -1,6 +1,6 @@
 //! Personal settings stored as account data, so they sync to the user's
 //! devices and nobody else sees them: room categories, room list colours,
-//! browsed directory servers ([`Synced`]); and per room, rooms' disappearing
+//! browsed directory servers, the people blocked ([`Synced`]); and per room, rooms' disappearing
 //! modes ([`RoomSynced`]).
 //!
 //! Changes show at once: [`Synced::change`] publishes the new value before

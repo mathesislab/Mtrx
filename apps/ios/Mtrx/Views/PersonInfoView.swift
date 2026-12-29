@@ -2,12 +2,13 @@ import MtrxFFI
 import SwiftUI
 
 /// The other person of a direct chat, or someone mentioned: their picture,
-/// name, presence and user ID (to copy), and inviting them to one of our
-/// spaces.
+/// name, presence and user ID (to copy), inviting them to one of our
+/// spaces, and blocking or reporting them.
 struct PersonInfoView: View {
     @ObservedObject var model: PersonInfoModel
     @EnvironmentObject private var rooms: RoomListModel
     @EnvironmentObject private var presence: PresenceModel
+    @EnvironmentObject private var session: SessionModel
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -32,6 +33,10 @@ struct PersonInfoView: View {
                             Text(confirmation)
                         }
                     }
+                }
+                // A mention may be of ourselves.
+                if model.userId != session.userId {
+                    PersonModerationSection(userId: model.userId, name: model.name)
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
