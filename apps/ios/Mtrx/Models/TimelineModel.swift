@@ -61,6 +61,8 @@ final class TimelineModel: ObservableObject {
     @Published private(set) var scrollTarget: ScrollTarget?
     /// The newest message is in view; else a button leads back to it.
     @Published private(set) var atBottom = true
+    /// The timeline moves under the user's finger, or still from its swipe.
+    private var scrollingByHand = false
     /// The other person's info sheet, while open (direct chats).
     @Published var personInfo: PersonInfoModel?
     @Published var error: String?
@@ -212,6 +214,19 @@ final class TimelineModel: ObservableObject {
     /// (negative: pulled past it).
     func scrolled(distanceFromBottom distance: CGFloat) {
         setAtBottom(distance <= Self.bottomTolerance)
+    }
+
+    /// The user began to scroll the timeline, or it came to rest (from
+    /// iOS 18).
+    func setScrollingByHand(_ scrolling: Bool) {
+        scrollingByHand = scrolling
+    }
+
+    /// A new message is scrolled to: the newest was in view, and the user
+    /// is not scrolling. The start of a swipe up is still at the bottom, and
+    /// must not be undone.
+    var followsNewest: Bool {
+        atBottom && !scrollingByHand
     }
 
     /// Before iOS 18 (no scroll geometry): the end of the timeline is drawn
