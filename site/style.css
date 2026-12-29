@@ -272,3 +272,24 @@ footer {
     gap: 14px;
   }
 }
+
+/* Pages of text: privacy, support. */
+.text {
+  max-width: 720px;
+  padding-top: 24px;
+  padding-bottom: 48px;
+}
+
+.text h1 {
+  font-size: 38px;
+}
+
+.text h2 {
+  font-size: 21px;
+  margin: 32px 0 6px;
+}
+
+.text p,
+.text ul {
+  margin: 0 0 14px;
+}

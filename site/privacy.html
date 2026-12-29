@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy · Mtrx</title>
+<meta name="description" content="What Mtrx does with your data: no accounts of ours, no tracking, no ads.">
+<link rel="icon" href="images/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./"><img src="images/logo.svg" alt="" width="28" height="28">Mtrx</a>
+  <nav>
+    <a href="support.html">Support</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="https://github.com/mathesislab/Mtrx">Source</a>
+  </nav>
+</header>
+
+<main class="text">
+<h1>Privacy policy</h1>
+<p class="note">29 December 2026. For the Mtrx apps on iPhone, Android, macOS, Windows and Linux.</p>
+
+<p>Mtrx is a client for Matrix. It connects to the Matrix server you choose. We run no Matrix server, have no
+  accounts, and get none of your messages, contacts or files. Mtrx has no ads, no tracking and no analytics.</p>
+
+<h2>On your device</h2>
+<p>Mtrx keeps your sign-in, encryption keys, messages and settings on your device, so that it opens quickly and works
+  offline. The message store is encrypted, with its key in the system's keychain. Signing out deletes the account's
+  data from the device.</p>
+
+<h2>Your Matrix server</h2>
+<p>What you send, your profile, the rooms you are in, when you have read messages and, if you share it, whether you are
+  online go to your Matrix server and to the servers of the people you talk to. In encrypted rooms the servers can't
+  read the messages and files. They can see who is in a room and when messages are sent. The server's operator is
+  responsible for this data; see their privacy policy. Reports of messages and people go to them too, not to us.</p>
+
+<h2>Push notifications</h2>
+<p><strong>iPhone.</strong> Apple delivers notifications only from the maker of an app, so they pass through a small
+  relay that we run at Cloudflare. For each notification your Matrix server sends it an identifier of your device's
+  Mtrx, the identifiers of the room and the message, and your number of unread rooms. The relay passes them to Apple
+  and stores nothing. It never gets a message's text, who sent it, or your Matrix ID. Your iPhone then fetches the
+  message from your server itself. You can turn this off in Mtrx's Settings.</p>
+<p><strong>Android.</strong> Notifications come through the UnifiedPush app you install, such as ntfy, and its server.
+  They carry the same identifiers, and never text. We are not involved.</p>
+
+<h2>Camera, microphone and photos</h2>
+<p>Mtrx uses the camera and microphone only while you take a photo or video to send, and gets only the photos and files
+  you pick.</p>
+
+<h2>Other connections</h2>
+<ul>
+  <li>The desktop apps ask GitHub once a day whether there is a newer version. GitHub sees your IP address.</li>
+  <li>On the desktop you can sign in to Google to create Google Meet links. The sign-in stays on your device and is
+    used only for that.</li>
+  <li>Links and calls you open are handled by the site or app they belong to.</li>
+</ul>
+
+<h2>Who is responsible, and your rights</h2>
+<p>Mtrx is made by Alexander Robinson (<a href="mailto:mathesislab@pm.me">mathesislab@pm.me</a>). The relay handles the
+  identifiers above to deliver the notifications you turned on. Cloudflare and Apple may process them outside the EU.
+  As we store nothing about you, there is nothing of yours we could show, correct or delete, except emails you send us,
+  which we delete on request. For the data on your Matrix server, ask its operator. You may also complain to your data
+  protection authority.</p>
+
+<h2>Changes</h2>
+<p>If this policy changes, the new version is published here, with its date. Earlier versions are in the
+  <a href="https://github.com/mathesislab/Mtrx/commits/main/site/privacy.html">source code</a>.</p>
+</main>
+
+<footer>
+  <p><a href="./">Mtrx</a> · <a href="support.html">Support</a> · <a href="privacy.html">Privacy</a></p>
+</footer>
+</body>
+</html>
