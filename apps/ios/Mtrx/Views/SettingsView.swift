@@ -31,6 +31,13 @@ struct SettingsView: View {
                 }
                 Section {
                     LabeledContent("Version", value: version)
+                    Link("Support", destination: URL(string: "https://mathesislab.github.io/Mtrx/support.html")!)
+                    Link("Privacy policy", destination: URL(string: "https://mathesislab.github.io/Mtrx/privacy.html")!)
+                    Link("Source code", destination: URL(string: "https://github.com/mathesislab/Mtrx")!)
+                } header: {
+                    Text("About")
+                } footer: {
+                    Text("Free software under the GNU AGPL, version 3 or later.")
                 }
             }
             .navigationTitle("Settings")

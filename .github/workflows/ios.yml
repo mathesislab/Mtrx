@@ -107,6 +107,27 @@ jobs:
             -destination "platform=iOS Simulator,id=$DEVICE" -derivedDataPath build -quiet \
             -only-testing:MtrxTests/ScreenshotTests
           ls "$GITHUB_WORKSPACE/target/screenshots"
+      - name: App Store pictures
+        if: github.event_name == 'workflow_dispatch'
+        # Only when started by hand: on the 6.9-inch iPhone, whose size the
+        # App Store asks for (artifact app-store-pictures).
+        working-directory: apps/ios
+        run: |
+          device=$(xcrun simctl list devices available -j \
+            | jq -r '[.devices[][] | select(.name | test("^iPhone [0-9]+ Pro Max$"))][-1].udid // empty')
+          [[ -n "$device" ]] || { echo "No iPhone Pro Max simulator" >&2; exit 1; }
+          mkdir -p "$GITHUB_WORKSPACE/target/store"
+          TEST_RUNNER_SCREENSHOTS_DIR="$GITHUB_WORKSPACE/target/store" \
+            xcodebuild test -project Mtrx.xcodeproj -scheme Mtrx \
+            -destination "platform=iOS Simulator,id=$device" -derivedDataPath build -quiet \
+            -only-testing:MtrxTests/StoreScreenshotTests
+          ls "$GITHUB_WORKSPACE/target/store"/*.png
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: app-store-pictures
+          path: target/store
+          if-no-files-found: error
       - name: Start the app in the simulator
         if: env.WARM != 'true'
         # The Release app runs for 15 s without crashing; screenshot as an
