@@ -241,9 +241,13 @@ with the sender's name, all of it italic.
   `apps/ios/MtrxFFI` (`mtrxFFI.xcframework` for device and simulator, arm64;
   `Sources/MtrxFFI/mtrx.swift`). Add it as a local package; `import MtrxFFI`.
   CI's artifact `MtrxFFI-ios` is the same package, zipped.
-- Start: `Mtrx(dataDir: Application Support, cacheDir: Caches, secrets:)`
+  Its product is a dynamic framework, which the app and its notification
+  extension share.
+- Start: `AppGroup.library()`: `Mtrx(dataDir:, cacheDir:, secrets:)` in the
+  container of the app group `group.org.mathesislab.mtrx`,
   with a Keychain `SecretBackend` (generic passwords, service
-  `org.mathesislab.mtrx`, account = key, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`).
+  `org.mathesislab.mtrx`, account = key, the app group as access group,
+  `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`).
   Then `restore()`; if nil, show sign-in.
 - Sync: `startSync()` when the scene becomes active, `stopSync()` when it
   goes to the background (iOS suspends the process); `reconnect()` when
@@ -274,15 +278,22 @@ menu, swiping a message to reply, the person's picture in a direct
 chat's header, and a button to the newest message. Stage 4, the library's
 part: the encryption state pushed, "Decrypting…" while keys arrive, and
 the person's info sheet. Presence (section 11): the dots, the line under
-the name, "Share my presence" and ours from the lifecycle.
+the name, "Share my presence" and ours from the lifecycle. Push
+notifications (section 10, "iPhone").
 
 ```
 apps/ios/
-  Mtrx.xcodeproj      app target Mtrx, tests MtrxTests, local package MtrxFFI;
+  Mtrx.xcodeproj      app target Mtrx, extension Notifications, tests
+                      MtrxTests, local package MtrxFFI;
                       folders are synchronized groups (no per-file entries)
+  Shared/             in the app and the extension: AppGroup (the library on
+                      the shared data), Keychain backend
+  Notifications/      the notification service extension
+  Config/             entitlements, the extension's Info.plist
   Mtrx/
-    MtrxApp.swift     entry; scene phase -> sync and our presence
-    Core/             Keychain backend, Feed (listeners -> AsyncStream),
+    MtrxApp.swift     entry; scene phase -> sync and our presence; the app
+                      delegate (device token, notifications tapped)
+    Core/             Feed (listeners -> AsyncStream),
                       browser sign-in, error messages, InputWatcher
                       (touches and typing, for idle)
     Models/           AppModel (phase: starting, signed out, signed in),
@@ -296,7 +307,7 @@ apps/ios/
                       presences, ours, the switch), RecoveryModel,
                       VerificationModel, TimelineModel (also composing,
                       actions, typing, going to a quote, at the bottom),
-                      PersonInfoModel, ImageCache, TimelineRows (rows,
+                      PersonInfoModel, PushModel, ImageCache, TimelineRows (rows,
                       menu entries),
                       RoomLists (also sections, sort), SwipeToReply, Emoji
     Views/            sign-in, home (Chats, Spaces and Settings tabs,
@@ -487,8 +498,9 @@ entitlement is not present"), so no account can be opened.
 
 On a phone (paired, Developer Mode on), from the repository root; `<UDID>`
 comes from `xcrun devicectl list devices`. The project names the App Store
-team; to sign with your own, add `DEVELOPMENT_TEAM=<TEAM>
-PRODUCT_BUNDLE_IDENTIFIER=<an id of yours>` to the first command:
+team; to sign with your own, change the team, the bundle IDs and the app
+group (`AppGroup.id`, `Config/*.entitlements`) in the project. Push
+notifications then need a relay with a key of that team (`push-relay/`):
 
 ```
 env -u LIBRARY_PATH xcodebuild build -project apps/ios/Mtrx.xcodeproj \
@@ -1323,7 +1335,7 @@ the choice saved and restored; the info sheet (the profile replacing the
 chat's name and avatar, a failure keeping them), an invite succeeding
 and failing; which rows can be swiped to reply.
 
-## 10. Push notifications (Android)
+## 10. Push notifications
 
 The apps notify only while they sync. Push brings notifications while the
 app is in the background or not running, through UnifiedPush: the user
@@ -1332,9 +1344,9 @@ the homeserver posts to a Matrix push gateway (ntfy.sh or a self-hosted
 ntfy, at `<ntfy>/_matrix/push/v1/notify`), which hands the post to the
 distributor, which wakes the app. No Google services. The library part is
 done and tested (section 5), and so is the Android app's (section 4; end
-to end on the emulator in CI, not yet with a real distributor); iOS
-(APNs) waits for an Apple developer account and uses the same calls
-(below).
+to end on the emulator in CI, not yet with a real distributor). This is
+Android's; the iPhone's, through Apple (APNs), uses the same calls and is
+at the end of the section.
 
 **Registering.** Library `org.unifiedpush.android:connector` (the current
 3.x; check its docs for the exact names, which changed from 2.x). At
@@ -1497,12 +1509,30 @@ silent, the open room skipped, errors as "New message"),
 the endpoint → `setPusher` arguments (gateway from the origin), the
 Settings states, and clearing on read.
 
-**iOS later.** The same calls: `setPusher` with a Sygnal gateway and the
-APNs token as `pushkey` (an optional default payload for
-`mutable-content` will be added as a defaulted argument), and
-`Mtrx.notification` from a notification service extension, sharing the
-data directory and Keychain through an app group: the extension is the
-separate process the locks are made for.
+**iPhone.** Apple takes pushes only with the app's key, so the gateway is
+our own relay, a Cloudflare Worker (`push-relay/`). It passes on the event
+and room IDs and the unread count.
+- **Registering** (`PushModel`): with a session open and "Push
+  notifications" on, ask for permission, ask Apple for the device token,
+  then `setPusher` with the relay, the token in hexadecimal and `appId`
+  `org.mathesislab.mtrx`, or `org.mathesislab.mtrx.dev` for a build signed
+  for development, whose tokens belong to Apple's sandbox
+  (`PushEnvironment` reads the profile in the app). A new token replaces
+  the old pusher. Turned off, not allowed or signing out: `deletePusher`.
+- **The push** says "New message", with `mutable-content`: iOS starts the
+  extension (`Notifications/`), a process of its own, which calls
+  `Mtrx.notification` on the data and secrets shared through the app group
+  and writes the sender, room and text. If it fails or takes over 30 s,
+  "New message" stays. Measured on an iPhone SE: 20 MB at most (iOS allows
+  it about 65), 8 s for the first message, 1 s for the next.
+- **Nothing to show** (nil: paused, quiet hours, a deleted message): iOS
+  shows every push unless Apple grants
+  `com.apple.developer.usernotifications.filtering`, so "New message" comes
+  without a sound and without lighting the screen.
+- **In the app:** a tap opens the room. No banner for the room on screen. A
+  room's notifications go when it opens, and when it is read on another
+  device while the app syncs. The badge is the number of rooms with unread
+  notifications, from the server's pushes and the room lists.
 
 ## 11. Presence
 
@@ -1648,9 +1678,7 @@ the choices and words as data from the screen.
   to look at (for the desktop too): sending should wait until the room's
   encryption state is known, rather than the apps working around it.
 
-- Push notifications on iOS (APNs through a Sygnal gateway, a
-  notification service extension calling `Mtrx.notification`; needs an
-  Apple developer account).
+- iPhone: Apple's permission to filter notifications (section 10).
 - Sending images; mentions with `@` completion; forwarding.
 - Several accounts; Face ID / biometric lock; verifying other people;
   setting up and resetting recovery from the apps.
