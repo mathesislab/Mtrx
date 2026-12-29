@@ -80,18 +80,32 @@ jobs:
           mkdir -p testserver/data
           chmod 777 testserver/data
           testserver/run.sh
+      # A test that hangs ends the first of these after 5 minutes, naming
+      # itself; the others are stopped before the whole job is.
       - name: Integration tests (mtrx-core)
         if: env.WARM != 'true'
+        timeout-minutes: 40
         run: cargo test -p mtrx-core --test integration -- --ignored
       - name: Integration tests (mtrx-ffi)
         if: env.WARM != 'true'
+        timeout-minutes: 40
         run: cargo test -p mtrx-ffi --test integration -- --ignored
       - name: UI tests (mtrx-app)
         if: env.WARM != 'true'
+        timeout-minutes: 40
         run: cargo test -p mtrx-app -- --ignored --skip big_room
       - name: Synapse log
         if: failure() && env.WARM != 'true'
-        run: docker logs mtrx-synapse 2>&1 | tail -100
+        run: |
+          mkdir -p target/synapse
+          docker logs mtrx-synapse > target/synapse/synapse.log 2>&1
+          tail -100 target/synapse/synapse.log
+      - uses: actions/upload-artifact@v4
+        if: failure() && env.WARM != 'true'
+        with:
+          name: synapse-log
+          path: target/synapse
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         if: always() && env.WARM != 'true'
         with:
