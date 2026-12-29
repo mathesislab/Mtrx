@@ -293,7 +293,26 @@ final class ScreenshotTests: XCTestCase {
 
     func testInvite() async throws {
         let party = model.rooms.room("!party")!
+        session.inviter = User(
+            userId: "@bob:example.org", name: "Bob", avatarUrl: nil, displayName: "Bob")
         try await snap("12-invite", NavigationStack { InviteView(room: party) })
+    }
+
+    /// Reporting a message, a person's info with Block and Report, and the
+    /// people blocked.
+    func testBlockingAndReporting() async throws {
+        try await snap(
+            "14-report",
+            ReportSheet(
+                subject: .message(roomId: "!ice", eventId: "$1", sender: "@bob:example.org", senderName: "Bob")))
+        try await snap(
+            "14b-person",
+            PersonInfoView(
+                model: PersonInfoModel(
+                    session: session, userId: "@bob:example.org", name: "Bob", avatarUrl: nil)))
+        session.ignored = ["@spam:example.net", "@troll:example.net"]
+        await eventually { self.model.moderation.blocked.count == 2 }
+        try await snap("14c-blocked", NavigationStack { BlockedPeopleView() })
     }
 
     // MARK: Drawing

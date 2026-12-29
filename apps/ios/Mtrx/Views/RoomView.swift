@@ -211,6 +211,13 @@ struct RoomView: View {
         case .pin: model.setPinned(id, pin: true)
         case .unpin: model.setPinned(id, pin: false)
         case .delete: deleting = id
+        case .report:
+            if let event = model.messageRow(id)?.event, let eventId = event.eventId {
+                sheet = .report(
+                    .message(
+                        roomId: room.id, eventId: eventId, sender: event.sender.userId,
+                        senderName: event.sender.displayName))
+            }
         case .retry: model.retry(id)
         case .unsend: model.unsend(id)
         }
@@ -401,6 +408,8 @@ enum RoomSheet: Identifiable {
     case emoji(itemId: String)
     /// A message's text, to select from.
     case text(String)
+    /// Reporting a message.
+    case report(ReportSubject)
     /// The topic in full, its links and the pinned messages.
     case topic
     /// The topic's editor, from the header's Edit links….
@@ -413,6 +422,7 @@ enum RoomSheet: Identifiable {
         case .readers(let itemId): return "readers \(itemId)"
         case .emoji(let itemId): return "emoji \(itemId)"
         case .text(let text): return "text \(text)"
+        case .report(let subject): return "report \(subject.id)"
         case .topic: return "topic"
         case .editTopic: return "edit topic"
         }
@@ -453,6 +463,8 @@ private struct RoomSheetView: View {
             }
         case .text(let text):
             SelectTextSheet(text: text)
+        case .report(let subject):
+            ReportSheet(subject: subject)
         case .topic:
             TopicPanel(
                 topic: room.topic, canEdit: room.rights.changeTopic, info: info,

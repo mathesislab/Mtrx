@@ -2,17 +2,21 @@ import MtrxFFI
 import SwiftUI
 
 /// An invite to a room, space or direct chat: Accept joins it and opens it,
-/// Decline leaves it.
+/// Decline leaves it, and can block who sent it.
 struct InviteView: View {
     @EnvironmentObject private var session: SessionModel
     @EnvironmentObject private var home: HomeNavigation
     let room: RoomSummary
     @State private var answering: Answer?
+    /// Who sent it, once known.
+    @State private var inviter: User?
+    @State private var confirmsBlock = false
     @State private var error: String?
 
     private enum Answer {
         case accept
         case decline
+        case block
     }
 
     private var what: String {
@@ -30,6 +34,7 @@ struct InviteView: View {
             ScrollView { content }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .task { inviter = try? await session.session.room(roomId: room.id).inviter() }
     }
 
     private var content: some View {
@@ -42,6 +47,12 @@ struct InviteView: View {
             Text(what)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
+            if let inviter, room.kind != .direct {
+                Text("Invited by \(inviter.displayName) (\(inviter.userId))")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
             if let topic = room.topic.firstLine {
                 Text(topic)
                     .font(.callout)
@@ -72,6 +83,21 @@ struct InviteView: View {
             }
             .disabled(answering != nil)
             .padding(.top, 8)
+            if let inviter {
+                Button(role: .destructive) {
+                    confirmsBlock = true
+                } label: {
+                    label("Decline and Block…", busy: answering == .block)
+                }
+                .disabled(answering != nil)
+                .confirmationDialog(
+                    "Block \(inviter.displayName)?", isPresented: $confirmsBlock, titleVisibility: .visible
+                ) {
+                    Button("Decline and Block", role: .destructive) { answer(.block) }
+                } message: {
+                    Text("You no longer see their messages and invites. They are not told.")
+                }
+            }
             Spacer()
             Spacer()
         }
@@ -104,6 +130,7 @@ struct InviteView: View {
         switch answer {
         case .accept: session.accept(room, done: done, failed: failed)
         case .decline: session.decline(room, done: done, failed: failed)
+        case .block: session.decline(room, blocking: inviter?.userId, done: done, failed: failed)
         }
     }
 }
