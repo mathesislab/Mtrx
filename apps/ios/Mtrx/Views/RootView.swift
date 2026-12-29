@@ -13,6 +13,7 @@ struct RootView: View {
         case .signedIn(let model):
             HomeView()
                 .account(model)
+                .environmentObject(app.push)
         case .failed(let message):
             VStack(spacing: 16) {
                 Image(systemName: "exclamationmark.triangle")

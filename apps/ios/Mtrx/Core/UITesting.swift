@@ -37,7 +37,7 @@ enum UITesting {
 
     @MainActor
     static func app() -> AppModel {
-        AppModel(core: UITestCore(noHandle: .init()), browser: WebAuthenticator())
+        AppModel(core: UITestCore(noHandle: .init()), browser: WebAuthenticator(), push: PushModel(system: NoPush()))
     }
 
     static let lab = "!lab:example.org"
@@ -51,6 +51,17 @@ enum UITesting {
 
 /// The other person of the direct chats and messages.
 private var annUser: User { User(userId: "@ann:example.org", name: "Ann", avatarUrl: nil, displayName: "Ann") }
+
+/// Notifications never asked for: no dialog over the tests.
+private struct NoPush: PushSystem {
+    func allowed() async -> Bool? { false }
+    func ask() async -> Bool { false }
+    func register() {}
+    func unregister() {}
+    func clear(rooms: Set<String>) {}
+    func clearAll() {}
+    func setBadge(_ count: Int) {}
+}
 
 private final class UITestCore: Mtrx, @unchecked Sendable {
     override func restore() async throws -> Session? {

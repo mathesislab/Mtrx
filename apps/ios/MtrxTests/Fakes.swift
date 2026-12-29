@@ -514,6 +514,17 @@ final class FakeSession: Session, @unchecked Sendable {
     var offersOwnersResult = false
     var created: [NewRoom] = []
 
+    override func setPusher(
+        gatewayUrl: String, pushkey: String, appId: String, appName: String, deviceName: String, lang: String
+    ) async throws {
+        XCTAssertEqual(gatewayUrl, PushModel.gateway)
+        try change("push \(appId) \(pushkey)")
+    }
+
+    override func deletePusher(pushkey: String) async throws {
+        try change("no push \(pushkey)")
+    }
+
     fileprivate func change(_ change: String) throws {
         if let changeError { throw changeError }
         changes.append(change)
@@ -1146,4 +1157,28 @@ enum Make {
             roomsBySpaceRooms + extra, loaded: loaded, children: roomsBySpaceChildren,
             members: ["!team": ["@bob:example.org", "@me:example.org"]], joining: joining)
     }
+}
+
+/// iOS's side of push notifications: records what is asked of it.
+@MainActor
+final class FakePushSystem: PushSystem {
+    /// nil: never asked.
+    var permission: Bool?
+    /// The user's answer when asked.
+    var answer = true
+    var calls: [String] = []
+
+    func allowed() async -> Bool? { permission }
+
+    func ask() async -> Bool {
+        calls.append("ask")
+        permission = answer
+        return answer
+    }
+
+    func register() { calls.append("register") }
+    func unregister() { calls.append("unregister") }
+    func clear(rooms: Set<String>) { calls.append("clear \(rooms.sorted().joined(separator: " "))") }
+    func clearAll() { calls.append("clear all") }
+    func setBadge(_ count: Int) { calls.append("badge \(count)") }
 }

@@ -30,6 +30,10 @@ final class SessionModel: ObservableObject {
     /// on all our devices; followed from `start`.
     @Published private(set) var disappearingLimit: TimeInterval
     @Published var error: String?
+    /// Told the rooms just read, here or on another device.
+    var roomsRead: ([String]) -> Void = { _ in }
+    /// Told how many rooms have unread notifications.
+    var unreadRooms: (Int) -> Void = { _ in }
 
     /// Its subscriptions and requests.
     private let work = Work()
@@ -97,7 +101,16 @@ final class SessionModel: ObservableObject {
     }
 
     private func apply(_ lists: RoomLists) {
+        let unread = Set(rooms.lists.rooms().filter { $0.unreadNotifications > 0 }.map(\.id))
         rooms.apply(lists)
+        let now = lists.rooms()
+        let read = now.filter { $0.unreadNotifications == 0 && unread.contains($0.id) }.map(\.id)
+        if !read.isEmpty {
+            roomsRead(read)
+        }
+        if lists.loaded() {
+            unreadRooms(now.filter { $0.unreadNotifications > 0 }.count)
+        }
         // The first lists may be from a cache: rooms may come with sync.
         if lists.loaded() {
             presence.follow(lists.chats())

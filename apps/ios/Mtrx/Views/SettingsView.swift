@@ -59,17 +59,35 @@ struct SettingsView: View {
     }
 }
 
-/// Pausing notifications and quiet hours, for our other devices while this
-/// iPhone shows none.
+/// Push notifications on this iPhone, and pausing notifications and quiet
+/// hours, on all our devices.
 private struct NotificationsSection: View {
     @EnvironmentObject private var quiet: QuietModel
+    @EnvironmentObject private var push: PushModel
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
-        Section("Notifications") {
+        Section {
+            Toggle("Push notifications", isOn: Binding(get: { push.enabled }, set: { push.setEnabled($0) }))
+            if push.state == .denied {
+                Button("Allow in iOS Settings…") {
+                    if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                        openURL(url)
+                    }
+                }
+            }
             NavigationLink {
                 QuietView()
             } label: {
                 LabeledContent("Pause notifications", value: quiet.state?.line ?? "")
+            }
+        } header: {
+            Text("Notifications")
+        } footer: {
+            switch push.state {
+            case .denied: Text("Notifications of Mtrx are off in iOS's Settings.")
+            case .failed(let reason): Text("Push notifications could not be set up: \(reason)")
+            case .off, .registering, .registered: EmptyView()
             }
         }
     }
