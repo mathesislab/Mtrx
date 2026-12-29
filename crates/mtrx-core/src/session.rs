@@ -71,6 +71,8 @@ pub struct Session {
     _notifier: EventHandlerDropGuard,
     /// When notifications are held back, on all our devices.
     pub(crate) quiet: crate::account_data::Synced<crate::Quiet>,
+    /// The people blocked.
+    pub(crate) ignored_users: crate::account_data::Synced<crate::IgnoredUsers>,
     pub(crate) categories: crate::account_data::Synced<crate::RoomCategories>,
     pub(crate) colours: crate::account_data::Synced<crate::RoomListColours>,
     pub(crate) directory_servers: crate::account_data::Synced<crate::DirectoryServers>,
@@ -218,6 +220,7 @@ impl Session {
             crate::room_settings::RoomModes::new(client.clone(), notification_settings.clone());
         let outbox = Arc::new(crate::timeline::Outbox::new(disappearing.clone()));
         let schedule = Arc::new(Schedule::load(client.clone(), outbox.clone()).await?);
+        let ignored_users = crate::account_data::Synced::load(client.clone()).await;
         let categories = crate::account_data::Synced::load(client.clone()).await;
         let colours = crate::account_data::Synced::load(client.clone()).await;
         let directory_servers = crate::account_data::Synced::load(client.clone()).await;
@@ -250,6 +253,7 @@ impl Session {
             notifications,
             _notifier: notifier,
             quiet,
+            ignored_users,
             categories,
             colours,
             directory_servers,

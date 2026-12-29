@@ -27,6 +27,7 @@ mod live;
 mod math;
 mod media;
 mod members;
+mod moderation;
 mod mute;
 mod notes;
 mod notifications;
@@ -89,6 +90,7 @@ pub use members::{
     Confirmation, LevelChoice, Manage, Member, Role, a_role, level_confirmation, role_name,
     typed_level,
 };
+pub use moderation::IgnoredUsers;
 pub use mute::{MuteFor, TimedMute};
 pub use notes::notes_markdown;
 pub use notifications::Notification;

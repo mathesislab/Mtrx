@@ -74,6 +74,10 @@ pub enum Message {
     /// Ask before deleting a timeline row's message.
     AskDelete(String),
     Delete(EventKey),
+    /// Ask before reporting a timeline row's message.
+    AskReport(String),
+    /// Report it to our server's administrators.
+    Report(OwnedEventId),
     /// Open a timeline row's menu, there.
     OpenMenu(String, MenuAt),
     /// List everyone who read up to a timeline row's message.
@@ -594,12 +598,34 @@ pub fn quote<'a>(
 
 /// Asks before deleting.
 pub fn confirm_delete<'a>(room: &OwnedRoomId, event: &Event) -> Element<'a, app::Message> {
+    confirm(
+        "Delete this message for everyone?",
+        "Delete",
+        Some(act(room, Message::Delete(event.key.clone()))),
+    )
+}
+
+/// Asks before reporting.
+pub fn confirm_report<'a>(room: &OwnedRoomId, event: &Event) -> Element<'a, app::Message> {
+    confirm(
+        "Report this message to your server's administrators?",
+        "Report",
+        (event.event_id.clone()).map(|id| act(room, Message::Report(id))),
+    )
+}
+
+/// A question below a message, with the button that does it and Cancel.
+fn confirm<'a>(
+    question: &'static str,
+    yes: &'static str,
+    message: Option<app::Message>,
+) -> Element<'a, app::Message> {
     row![
-        text("Delete this message for everyone?").size(12),
-        button(text("Delete").size(12))
+        text(question).size(12),
+        button(text(yes).size(12))
             .padding([2, 8])
             .style(style::danger_button)
-            .on_press(act(room, Message::Delete(event.key.clone()))),
+            .on_press_maybe(message),
         button(text("Cancel").size(12))
             .padding([2, 8])
             .style(style::text_button)
@@ -847,6 +873,7 @@ pub fn update(room: &mut Room, message: Message, cx: &mut Cx<'_>) -> Task<app::M
     let menu = |popup: &mut Popup| matches!(popup, Popup::MessageMenu { .. });
     let unsent = |popup: &mut Popup| matches!(popup, Popup::Unsent(_));
     let confirm_delete = |popup: &mut Popup| matches!(popup, Popup::ConfirmDelete(_));
+    let confirm_report = |popup: &mut Popup| matches!(popup, Popup::ConfirmReport(_));
     match message {
         Message::Pin(event, pin) => {
             let room = room.handle.clone();
@@ -1002,6 +1029,18 @@ pub fn update(room: &mut Room, message: Message, cx: &mut Cx<'_>) -> Task<app::M
         Message::Delete(key) => {
             cx.popup.take_if(confirm_delete);
             task::request(async move { timeline.redact(&key).await }, done)
+        }
+        Message::AskReport(row) => {
+            *cx.popup = Some(Popup::ConfirmReport(row));
+            Task::none()
+        }
+        Message::Report(event) => {
+            cx.popup.take_if(confirm_report);
+            let session = cx.session.clone();
+            task::request(
+                async move { session.report_message(id, event, "").await },
+                done,
+            )
         }
         Message::CancelCompose => {
             // The reply's text stays as a draft.

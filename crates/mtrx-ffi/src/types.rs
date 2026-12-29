@@ -288,6 +288,8 @@ pub enum MessageAction {
     Unpin,
     /// Delete it for everyone: `Timeline.delete`.
     Delete,
+    /// Report it to our server's administrators: `Session.reportMessage`.
+    Report,
     /// Send it again after the server refused it: `Timeline.retry`.
     Retry,
     /// Take it out of the send queue (sending, waiting or refused), its
@@ -592,6 +594,7 @@ impl From<core::MessageAction> for MessageAction {
             core::MessageAction::Pin => Self::Pin,
             core::MessageAction::Unpin => Self::Unpin,
             core::MessageAction::Delete => Self::Delete,
+            core::MessageAction::Report => Self::Report,
             core::MessageAction::Retry => Self::Retry,
             core::MessageAction::Unsend => Self::Unsend,
         }

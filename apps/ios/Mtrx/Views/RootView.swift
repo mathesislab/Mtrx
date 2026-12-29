@@ -47,5 +47,6 @@ extension View {
             .environmentObject(session.presence)
             .environmentObject(session.downloads)
             .environmentObject(session.quiet)
+            .environmentObject(session.moderation)
     }
 }

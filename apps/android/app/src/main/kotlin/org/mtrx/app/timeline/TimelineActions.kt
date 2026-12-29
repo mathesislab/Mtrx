@@ -37,6 +37,9 @@ interface TimelineActions {
 
     fun delete(itemId: String)
 
+    /** Report the message with [eventId] to our server's administrators; [reason] may be empty. */
+    fun report(eventId: String, reason: String)
+
     fun retry(itemId: String)
 
     /** Take a message not sent yet out of the send queue, its text back in the composer. */

@@ -684,4 +684,11 @@ class TimelineViewModelTest {
         viewModel.setPinned("\$1", false)
         assertEquals(listOf("pin \$1", "unpin \$1"), session.roomCalls)
     }
+
+    @Test
+    fun aMessageIsReported() = runTest {
+        val viewModel = TimelineViewModel("!a:x", session, quality, onRead = {}, audio = session.testAudio())
+        viewModel.report("\$1", "Spam")
+        assertEquals(listOf("report !a:x \$1: Spam"), session.roomCalls)
+    }
 }
