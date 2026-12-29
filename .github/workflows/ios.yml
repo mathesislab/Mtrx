@@ -110,7 +110,7 @@ jobs:
         run: |
           xcrun simctl bootstatus "$DEVICE" -b
           xcrun simctl install "$DEVICE" apps/ios/build/Build/Products/Release-iphonesimulator/Mtrx.app
-          pid=$(xcrun simctl launch "$DEVICE" org.mtrx.Mtrx | awk '{print $NF}')
+          pid=$(xcrun simctl launch "$DEVICE" org.mathesislab.mtrx | awk '{print $NF}')
           sleep 15
           mkdir -p target/smoke
           xcrun simctl io "$DEVICE" screenshot target/smoke/ios-simulator.png
@@ -120,9 +120,9 @@ jobs:
           fi
           # launchctl lists the app's job with its pid while it runs.
           xcrun simctl spawn "$DEVICE" launchctl list \
-            | awk -v pid="$pid" '$1 == pid && $3 ~ /^UIKitApplication:org\.mtrx\.Mtrx/ { found = 1 } END { exit !found }' \
+            | awk -v pid="$pid" '$1 == pid && $3 ~ /^UIKitApplication:org\.mathesislab\.mtrx/ { found = 1 } END { exit !found }' \
             || { echo "Mtrx (pid $pid) is not running" >&2; exit 1; }
-          xcrun simctl terminate "$DEVICE" org.mtrx.Mtrx
+          xcrun simctl terminate "$DEVICE" org.mathesislab.mtrx
       - name: Package
         if: env.WARM != 'true'
         run: |

@@ -82,7 +82,10 @@ IDs are strings, times `Date`/`Instant`; no Ruma types.
   `pushers() -> [PusherInfo]`. Presence (section 11):
   `presence(userId) -> Presence`,
   `presenceActivity(activity)`, `setPresenceSharing(on)`,
-  `subscribePresence(userIds, listener) -> TaskHandle`.
+  `subscribePresence(userIds, listener) -> TaskHandle`. Blocking and
+  reporting (section 13): `subscribeIgnoredUsers(listener)`,
+  `ignoreUser(userId)`, `unignoreUser(userId)`, `reportMessage(roomId,
+  eventId, reason)`, `reportUser(userId, reason)`; `Room.inviter() -> User?`.
 - `Verification`: `otherUser()`, `accept()`, `state()`, `subscribe(listener)`,
   `confirm()`, `mismatch()`, `cancel()`.
 - `Timeline`: `roomId`, `subscribeRows(listener)`, `paginateBack(events)`,
@@ -243,7 +246,7 @@ with the sender's name, all of it italic.
   CI's artifact `MtrxFFI-ios` is the same package, zipped.
 - Start: `Mtrx(dataDir: Application Support, cacheDir: Caches, secrets:)`
   with a Keychain `SecretBackend` (generic passwords, service
-  `org.mtrx.Mtrx`, account = key, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`).
+  `org.mathesislab.mtrx`, account = key, `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`).
   Then `restore()`; if nil, show sign-in.
 - Sync: `startSync()` when the scene becomes active, `stopSync()` when it
   goes to the background (iOS suspends the process); `reconnect()` when
@@ -255,8 +258,9 @@ with the sender's name, all of it italic.
 
 ### What exists
 
-SwiftUI, iOS 16, iPhone and iPad, bundle `org.mtrx.Mtrx`; no team (signed
-ad hoc for the simulator). Sign in
+SwiftUI, iOS 16, iPhone only, bundle `org.mathesislab.mtrx` (the desktop
+apps keep `org.mtrx.Mtrx`, Android `org.mtrx.app`), team `E94YRF6PT3`
+(simulator builds are signed ad hoc). Sign in
 (the homeserver, then a password or the browser, as `supportsOauth` says),
 room list, room timeline with text and images, sending text, sign out.
 Stage 1 (section 6): the banner, Settings' "Encryption" section, the
@@ -311,7 +315,7 @@ apps/ios/
   newest state; a main-actor task applies it. Models are `@MainActor`
   `ObservableObject`s; views only read them.
 - Home: a `TabView` with Chats, Spaces and Settings, each a
-  `NavigationStack` (also on iPad); rooms open with the tab bar hidden
+  `NavigationStack`; rooms open with the tab bar hidden
   (`.toolbar(.hidden, for: .tabBar)`), recovery pushes from Settings, and
   a verification is a sheet over any tab. `RoomLists` derives the chats
   and the spaces (with their rooms and unread dots, then "Other rooms")
@@ -484,15 +488,15 @@ needed. Do not turn signing off (`CODE_SIGNING_ALLOWED=NO`): an unsigned app
 has no application identifier, and the Keychain refuses it ("A required
 entitlement is not present"), so no account can be opened.
 
-On a phone (paired, Developer Mode on), from the repository root; `<TEAM>`
-is your team id, which the project leaves unset, and `<UDID>` comes from
-`xcrun devicectl list devices`:
+On a phone (paired, Developer Mode on), from the repository root; `<UDID>`
+comes from `xcrun devicectl list devices`. The project names the App Store
+team; to sign with your own, add `DEVELOPMENT_TEAM=<TEAM>
+PRODUCT_BUNDLE_IDENTIFIER=<an id of yours>` to the first command:
 
 ```
 env -u LIBRARY_PATH xcodebuild build -project apps/ios/Mtrx.xcodeproj \
   -scheme Mtrx -configuration Release -destination 'generic/platform=iOS' \
-  -derivedDataPath target/ios-device -allowProvisioningUpdates \
-  DEVELOPMENT_TEAM=<TEAM>
+  -derivedDataPath target/ios-device -allowProvisioningUpdates
 xcrun devicectl device install app --device <UDID> \
   target/ios-device/Build/Products/Release-iphoneos/Mtrx.app
 ```
@@ -500,7 +504,7 @@ xcrun devicectl device install app --device <UDID> \
 Run `scripts/build-ios-ffi.sh` first only if `crates/` changed outside the
 desktop app since the package was built; otherwise the build only compiles
 Swift and signs. `env -u LIBRARY_PATH` keeps a macOS `LIBRARY_PATH` out of
-the iOS link. With a free Apple ID the signature lasts 7 days; to renew it,
+the iOS link. The signature lasts a year (7 days with a free Apple ID); to renew it,
 run both commands again. Installing over the app keeps its data; deleting it
 first does not.
 
@@ -1637,6 +1641,23 @@ are in `docs/disappearing.md` (section Phones). The apps, the same on both:
 
 Android's screenshot tests can't call the library, so its composables get
 the choices and words as data from the screen.
+
+## 13. Blocking and reporting
+
+The App Store asks for both where people write to each other.
+- **Blocking** is Matrix's ignore list (account data
+  `m.ignored_user_list`), so it holds on all our devices and in other
+  Matrix apps. The server stops sending the person's messages and invites;
+  the timelines load again without them. They are not told.
+- **Reports** go to the administrators of our own server, with a reason.
+  They can't read an encrypted message, which the apps say.
+- `MessageAction.Report` is offered for others' sent messages, in every app.
+
+iPhone: Report… in the hold menu opens a sheet with the reason and "Also
+block"; a person's info has Block… (Unblock) and Report…; an invite says who
+sent it, with Decline and Block…; Settings → Blocked people lists them, with
+Unblock. Android and the desktop have Report only (the desktop without a
+reason).
 
 ## Later
 

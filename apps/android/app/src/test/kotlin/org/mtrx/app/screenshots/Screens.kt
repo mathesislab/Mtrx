@@ -396,6 +396,7 @@ object NoTimelineActions : TimelineActions {
     override fun detach(id: String) {}
     override fun react(itemId: String, key: String) {}
     override fun delete(itemId: String) {}
+    override fun report(eventId: String, reason: String) {}
     override fun retry(itemId: String) {}
     override fun unsend(itemId: String) {}
     override fun goToOriginal(eventId: String) {}

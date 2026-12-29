@@ -76,6 +76,7 @@ val MessageAction.label: String
         MessageAction.PIN -> "Pin"
         MessageAction.UNPIN -> "Unpin"
         MessageAction.DELETE -> "Delete"
+        MessageAction.REPORT -> "Report…"
         MessageAction.RETRY -> "Retry"
         MessageAction.UNSEND -> "Cancel and put back"
     }

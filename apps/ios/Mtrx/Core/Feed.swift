@@ -51,6 +51,10 @@ extension Feed: TypingListener where Value == [String] {
     func onUpdate(names: [String]) { send(names) }
 }
 
+extension Feed: IgnoredUsersListener where Value == [String] {
+    func onUpdate(users: [String]) { send(users) }
+}
+
 extension Feed: RoomSettingsListener where Value == RoomSettings {
     func onUpdate(settings: RoomSettings) { send(settings) }
 }
