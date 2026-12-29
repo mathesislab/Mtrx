@@ -30,13 +30,17 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -101,7 +105,7 @@ fun MessageMenu(
             HorizontalDivider()
         }
         for (action in actions - MessageAction.REACT) {
-            val destructive = action == MessageAction.DELETE
+            val destructive = action == MessageAction.DELETE || action == MessageAction.REPORT
             ListItem(
                 headlineContent = {
                     Text(action.label, color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
@@ -206,6 +210,33 @@ fun ConfirmDeleteDialog(onDelete: () -> Unit, onDismiss: () -> Unit) {
         confirmButton = {
             TextButton(onClick = onDelete) {
                 Text("Delete", color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        },
+    )
+}
+
+/** Asks for a reason, then reports a message to our server's administrators. */
+@Composable
+fun ReportDialog(onReport: (String) -> Unit, onDismiss: () -> Unit) {
+    var reason by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Report this message?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    "Sent to the administrators of your server. They can't read encrypted messages, " +
+                        "so say what it is about.",
+                )
+                OutlinedTextField(reason, { reason = it }, label = { Text("What is wrong?") })
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onReport(reason) }) {
+                Text("Report", color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {

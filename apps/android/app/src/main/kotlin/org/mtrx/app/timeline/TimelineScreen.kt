@@ -119,6 +119,7 @@ private sealed interface Overlay {
     data class Readers(val rowId: String) : Overlay
     data class SelectText(val text: String) : Overlay
     data class ConfirmDelete(val rowId: String) : Overlay
+    data class Report(val eventId: String) : Overlay
 }
 
 /** What the room screen shows, from its model's flows. */
@@ -577,6 +578,7 @@ fun TimelineContent(
                             MessageAction.DELETE -> {
                                 overlay = Overlay.ConfirmDelete(row.id)
                             }
+                            MessageAction.REPORT -> row.event.eventId?.let { overlay = Overlay.Report(it) }
                             MessageAction.RETRY -> actions.retry(row.id)
                             MessageAction.UNSEND -> actions.unsend(row.id)
                         }
@@ -612,6 +614,13 @@ fun TimelineContent(
             onDelete = {
                 overlay = null
                 actions.delete(shown.rowId)
+            },
+            onDismiss = dismiss,
+        )
+        is Overlay.Report -> ReportDialog(
+            onReport = { reason ->
+                overlay = null
+                actions.report(shown.eventId, reason)
             },
             onDismiss = dismiss,
         )
