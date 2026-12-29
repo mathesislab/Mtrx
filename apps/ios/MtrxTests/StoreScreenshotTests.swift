@@ -150,7 +150,8 @@ final class StoreScreenshotTests: XCTestCase {
 
 /// Made-up people, rooms and messages.
 private enum Samples {
-    static let now = Date()
+    /// The status bar's time, today.
+    static let now = Calendar.current.startOfDay(for: Date()).addingTimeInterval(9 * 3_600 + 41 * 60)
 
     static let lists = Make.lists(
         [
@@ -241,6 +242,18 @@ private enum Samples {
 
     static let disappearing: [TimelineRow] = [
         TimelineRow(id: "d", content: .day(date: now)),
+        Make.row(
+            "a", Make.event("ann", Make.text("Hi! Back from the field, all in one piece."), at: at(4), eventId: "$a"),
+            direct: true),
+        Make.row(
+            "b",
+            Make.event(
+                "me",
+                Make.text("Welcome back! How was the ice?", reactions: [Reaction(key: "🧊", count: 1, byUs: false, senders: [])]),
+                at: at(7), own: true, eventId: "$b"), direct: true),
+        Make.row(
+            "c", Make.event("ann", Make.text("Thinner than last year. I'll show you the data later."), at: at(9), eventId: "$c"),
+            direct: true),
         Make.row("1", Make.event("ann", Make.text("Did you get the key for the lab?"), at: at(20), eventId: "$1"), direct: true),
         Make.row(
             "2",
