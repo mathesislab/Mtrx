@@ -12,6 +12,7 @@
 
 use std::{
     future::Future,
+    panic::Location,
     sync::Arc,
     time::{Duration, SystemTime},
 };
@@ -30,9 +31,12 @@ use mtrx_core::{
 use mtrx_format::{Block, Inline, Style};
 use tempfile::TempDir;
 
+mod watch;
+
 const TIMEOUT: Duration = Duration::from_secs(30);
 
 async fn register(name: &str) -> Result<()> {
+    watch::step("registering", Location::caller());
     test_support::register(name)
         .await
         .map_err(anyhow::Error::msg)
@@ -45,6 +49,7 @@ struct Device {
 }
 
 async fn login(user: &str) -> Result<Device> {
+    watch::step("signing in", Location::caller());
     let dir = TempDir::new()?;
     let profile = Profile::new("test", dir.path(), SecretStore::File)?;
     let session = Session::login(profile, &homeserver(), user, PASSWORD).await?;
@@ -62,28 +67,43 @@ async fn new_user(prefix: &str) -> Result<(String, Device)> {
     Ok((name, device))
 }
 
-async fn timeout<T>(what: &str, future: impl Future<Output = T>) -> Result<T> {
-    tokio::time::timeout(TIMEOUT, future)
-        .await
-        .with_context(|| format!("timed out: {what}"))
+#[track_caller]
+fn timeout<T>(what: &str, future: impl Future<Output = T>) -> impl Future<Output = Result<T>> {
+    timeout_at(Location::caller(), what, future)
+}
+
+/// [`timeout`], called `at` in the test.
+async fn timeout_at<T>(
+    at: &Location<'_>,
+    what: &str,
+    future: impl Future<Output = T>,
+) -> Result<T> {
+    watch::step(&format!("waiting for: {what}"), at);
+    let result = tokio::time::timeout(TIMEOUT, future).await;
+    watch::step(&format!("after waiting for: {what}"), at);
+    result.with_context(|| format!("timed out: {what}"))
 }
 
 /// Wait until a stream yields an item matching `pred`.
-async fn wait_for<T>(
+#[track_caller]
+fn wait_for<T>(
     what: &str,
     stream: impl Stream<Item = T>,
     mut pred: impl FnMut(&T) -> bool,
-) -> Result<T> {
-    let mut stream = std::pin::pin!(stream);
-    timeout(what, async {
-        while let Some(item) = stream.next().await {
-            if pred(&item) {
-                return Ok(item);
+) -> impl Future<Output = Result<T>> {
+    let at = Location::caller();
+    async move {
+        let mut stream = std::pin::pin!(stream);
+        let found = async {
+            while let Some(item) = stream.next().await {
+                if pred(&item) {
+                    return Ok(item);
+                }
             }
-        }
-        bail!("stream ended: {what}")
-    })
-    .await?
+            bail!("stream ended: {what}")
+        };
+        timeout_at(at, what, found).await?
+    }
 }
 
 /// Wait until the room list gives `room` rights that `want` accepts.
