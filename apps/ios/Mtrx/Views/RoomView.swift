@@ -509,8 +509,8 @@ struct TimelineList: View {
             }
             .onChange(of: model.rows.last?.id) { _ in
                 // A new message came: in view if the newest was, also when
-                // scrolled up a little.
-                if model.atBottom {
+                // scrolled up a little, but not against the user's finger.
+                if model.followsNewest {
                     proxy.scrollTo(Self.bottomId, anchor: .top)
                 }
             }
@@ -621,7 +621,8 @@ private struct NoEdgeEffect: ViewModifier {
 }
 
 /// From iOS 18, how far the timeline is scrolled up from its bottom: its
-/// offset from its start, drawn at the bottom.
+/// offset from its start, drawn at the bottom; and whether the user is
+/// scrolling it. A finger that only rests on it (`tracking`) is not.
 private struct MeasuresBottom: ViewModifier {
     @ObservedObject var model: TimelineModel
 
@@ -632,6 +633,9 @@ private struct MeasuresBottom: ViewModifier {
                     geometry.contentOffset.y + geometry.contentInsets.top
                 } action: { _, distance in
                     model.scrolled(distanceFromBottom: distance)
+                }
+                .onScrollPhaseChange { _, phase in
+                    model.setScrollingByHand(phase == .interacting || phase == .decelerating)
                 }
         } else {
             content

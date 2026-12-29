@@ -143,6 +143,19 @@ final class TimelineModelTests: XCTestCase {
         XCTAssertFalse(model.showsScrollToBottom)
     }
 
+    func testNewMessagesAreNotFollowedAgainstTheFinger() async {
+        XCTAssertTrue(model.followsNewest)
+        // A swipe up begins at the bottom.
+        model.setScrollingByHand(true)
+        XCTAssertTrue(model.atBottom)
+        XCTAssertFalse(model.followsNewest)
+        model.scrolled(distanceFromBottom: 300)
+        model.setScrollingByHand(false)
+        XCTAssertFalse(model.followsNewest)
+        model.scrolled(distanceFromBottom: 0)
+        XCTAssertTrue(model.followsNewest)
+    }
+
     func testNoButtonWhileOpening() async {
         let opening = TimelineModel(session: session, room: Make.room("!other:example.org"))
         opening.scrolled(distanceFromBottom: 300)
