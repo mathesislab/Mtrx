@@ -3487,8 +3487,18 @@ async fn blocking_and_reporting() -> Result<()> {
         invited,
     )
     .await?;
-    let inviter = a.session.room(&room)?.inviter().await;
-    assert_eq!(inviter.map(|user| user.id), Some(bob_id.clone()));
+    // The SDK says "invited" just before it has stored the invite's members.
+    let invite = a.session.room(&room)?;
+    let inviter = timeout("the inviter", async {
+        loop {
+            if let Some(user) = invite.inviter().await {
+                return user;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    })
+    .await?;
+    assert_eq!(inviter.id, bob_id);
     join_synced(&a, &room, "block").await?;
     assert_eq!(a.session.room(&room)?.inviter().await, None);
 
