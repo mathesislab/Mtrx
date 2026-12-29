@@ -51,13 +51,15 @@ jobs:
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build -quiet
       - name: Sizes
         if: env.WARM != 'true'
-        # The app's binary (the library linked in) and the device library, in
-        # bytes, in the job's summary: what a change adds.
+        # The app's binary, the library in it (shared with the notification
+        # extension) and the device library, in bytes, in the job's summary:
+        # what a change adds.
         run: |
           {
             echo "| File | Bytes |"
             echo "|---|---:|"
             for file in apps/ios/build/Build/Products/Release-iphonesimulator/Mtrx.app/Mtrx \
+                apps/ios/build/Build/Products/Release-iphonesimulator/Mtrx.app/Frameworks/MtrxFFI.framework/MtrxFFI \
                 apps/ios/MtrxFFI/mtrxFFI.xcframework/ios-arm64/libmtrx_ffi.a; do
               echo "| ${file##*/} | $(stat -f %z "$file") |"
             done

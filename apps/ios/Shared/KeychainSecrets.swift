@@ -3,15 +3,13 @@ import MtrxFFI
 import Security
 
 /// The library's secrets (access tokens, the store passphrase) as generic
-/// passwords in the Keychain: service `org.mathesislab.mtrx`, account = the key.
+/// passwords in the Keychain, in the app group's part, which the
+/// notification extension reads too: service `org.mathesislab.mtrx`,
+/// account = the key.
 /// Readable after the first unlock (so sync can resume in the background)
 /// and never leaving this device.
 final class KeychainSecrets: SecretBackend {
-    let service: String
-
-    init(service: String = "org.mathesislab.mtrx") {
-        self.service = service
-    }
+    private let service = "org.mathesislab.mtrx"
 
     func load(key: String) throws -> String? {
         var query = item(key)
@@ -57,6 +55,7 @@ final class KeychainSecrets: SecretBackend {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
+            kSecAttrAccessGroup as String: AppGroup.id,
         ]
         SecItemDelete(query as CFDictionary)
     }
@@ -65,6 +64,7 @@ final class KeychainSecrets: SecretBackend {
         [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
+            kSecAttrAccessGroup as String: AppGroup.id,
             kSecAttrAccount as String: key,
         ]
     }

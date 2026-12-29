@@ -34,26 +34,14 @@ final class AppModel: ObservableObject {
             if UITesting.on { return UITesting.app() }
         #endif
         initLogging(filter: "info,matrix_sdk=warn")
-        let files = FileManager.default
-        var data = files.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        let cache = files.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        try? files.createDirectory(at: data, withIntermediateDirectories: true)
-        // The store is encrypted with a passphrase that stays on this device
-        // (in the Keychain): a backup restored elsewhere could not open it.
-        var values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        try? data.setResourceValues(values)
-
-        let secrets = KeychainSecrets()
         let defaults = UserDefaults.standard
         if !defaults.bool(forKey: "installed") {
             // A new install: secrets left by an earlier one belong to data
             // that was deleted with it.
-            secrets.deleteAll()
+            KeychainSecrets().deleteAll()
             defaults.set(true, forKey: "installed")
         }
-        let core = Mtrx(dataDir: data.path, cacheDir: cache.path, secrets: secrets)
-        return AppModel(core: core, browser: WebAuthenticator())
+        return AppModel(core: AppGroup.library(), browser: WebAuthenticator())
     }
 
     /// Open the saved session, or ask to sign in.

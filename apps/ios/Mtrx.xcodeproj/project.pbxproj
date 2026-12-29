@@ -8,6 +8,9 @@
 
 /* Begin PBXBuildFile section */
 		7D00000000000000000000E2 /* MtrxFFI in Frameworks */ = {isa = PBXBuildFile; productRef = 7D00000000000000000000E1 /* MtrxFFI */; };
+		7D00000000000000000000E4 /* MtrxFFI in Frameworks */ = {isa = PBXBuildFile; productRef = 7D00000000000000000000E3 /* MtrxFFI */; };
+		7D00000000000000000000E5 /* Notifications.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7D00000000000000000000F4 /* Notifications.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		7D00000000000000000000E6 /* MtrxFFI in Embed Frameworks */ = {isa = PBXBuildFile; productRef = 7D00000000000000000000E1 /* MtrxFFI */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -25,12 +28,46 @@
 			remoteGlobalIDString = 7D00000000000000000000A1;
 			remoteInfo = Mtrx;
 		};
+		7D00000000000000000000CA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7D0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7D00000000000000000000A4;
+			remoteInfo = Notifications;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		7D0000000000000000000054 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				7D00000000000000000000E5 /* Notifications.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7D0000000000000000000055 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				7D00000000000000000000E6 /* MtrxFFI in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		7D00000000000000000000F1 /* Mtrx.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Mtrx.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7D00000000000000000000F2 /* MtrxTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MtrxTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		7D00000000000000000000F3 /* MtrxUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MtrxUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		7D00000000000000000000F4 /* Notifications.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Notifications.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		7D00000000000000000000F5 /* Config */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Config; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -47,6 +84,16 @@
 		7D00000000000000000000B3 /* MtrxUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = MtrxUITests;
+			sourceTree = "<group>";
+		};
+		7D00000000000000000000B4 /* Notifications */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Notifications;
+			sourceTree = "<group>";
+		};
+		7D00000000000000000000B5 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -74,6 +121,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7D0000000000000000000082 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7D00000000000000000000E4 /* MtrxFFI in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -81,6 +136,9 @@
 			isa = PBXGroup;
 			children = (
 				7D00000000000000000000B1 /* Mtrx */,
+				7D00000000000000000000B4 /* Notifications */,
+				7D00000000000000000000B5 /* Shared */,
+				7D00000000000000000000F5 /* Config */,
 				7D00000000000000000000B2 /* MtrxTests */,
 				7D00000000000000000000B3 /* MtrxUITests */,
 				7D0000000000000000000003 /* Products */,
@@ -93,6 +151,7 @@
 				7D00000000000000000000F1 /* Mtrx.app */,
 				7D00000000000000000000F2 /* MtrxTests.xctest */,
 				7D00000000000000000000F3 /* MtrxUITests.xctest */,
+				7D00000000000000000000F4 /* Notifications.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -107,13 +166,17 @@
 				7D0000000000000000000051 /* Sources */,
 				7D0000000000000000000052 /* Frameworks */,
 				7D0000000000000000000053 /* Resources */,
+				7D0000000000000000000055 /* Embed Frameworks */,
+				7D0000000000000000000054 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				7D00000000000000000000CB /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				7D00000000000000000000B1 /* Mtrx */,
+				7D00000000000000000000B5 /* Shared */,
 			);
 			name = Mtrx;
 			packageProductDependencies = (
@@ -165,6 +228,30 @@
 			productReference = 7D00000000000000000000F3 /* MtrxUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		7D00000000000000000000A4 /* Notifications */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7D00000000000000000000C4 /* Build configuration list for PBXNativeTarget "Notifications" */;
+			buildPhases = (
+				7D0000000000000000000081 /* Sources */,
+				7D0000000000000000000082 /* Frameworks */,
+				7D0000000000000000000083 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				7D00000000000000000000B4 /* Notifications */,
+				7D00000000000000000000B5 /* Shared */,
+			);
+			name = Notifications;
+			packageProductDependencies = (
+				7D00000000000000000000E3 /* MtrxFFI */,
+			);
+			productName = Notifications;
+			productReference = 7D00000000000000000000F4 /* Notifications.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -185,6 +272,9 @@
 					7D00000000000000000000A3 = {
 						CreatedOnToolsVersion = 16.0;
 						TestTargetID = 7D00000000000000000000A1;
+					};
+					7D00000000000000000000A4 = {
+						CreatedOnToolsVersion = 16.0;
 					};
 				};
 			};
@@ -208,6 +298,7 @@
 				7D00000000000000000000A1 /* Mtrx */,
 				7D00000000000000000000A2 /* MtrxTests */,
 				7D00000000000000000000A3 /* MtrxUITests */,
+				7D00000000000000000000A4 /* Notifications */,
 			);
 		};
 /* End PBXProject section */
@@ -228,6 +319,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		7D0000000000000000000073 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7D0000000000000000000083 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -258,6 +356,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7D0000000000000000000081 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -270,6 +375,11 @@
 			isa = PBXTargetDependency;
 			target = 7D00000000000000000000A1 /* Mtrx */;
 			targetProxy = 7D00000000000000000000CE /* PBXContainerItemProxy */;
+		};
+		7D00000000000000000000CB /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7D00000000000000000000A4 /* Notifications */;
+			targetProxy = 7D00000000000000000000CA /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -334,6 +444,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/Mtrx.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 90199;
 				DEVELOPMENT_TEAM = E94YRF6PT3;
@@ -370,6 +481,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/Mtrx.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 90199;
 				DEVELOPMENT_TEAM = E94YRF6PT3;
@@ -479,6 +591,66 @@
 			};
 			name = Release;
 		};
+		7D00000000000000000000D8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/Notifications.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 90199;
+				DEVELOPMENT_TEAM = E94YRF6PT3;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Notifications-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Mtrx;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.9.1;
+				PRODUCT_BUNDLE_IDENTIFIER = org.mathesislab.mtrx.notifications;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		7D00000000000000000000D9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/Notifications.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 90199;
+				DEVELOPMENT_TEAM = E94YRF6PT3;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Notifications-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Mtrx;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.9.1;
+				PRODUCT_BUNDLE_IDENTIFIER = org.mathesislab.mtrx.notifications;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -518,6 +690,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		7D00000000000000000000C4 /* Build configuration list for PBXNativeTarget "Notifications" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7D00000000000000000000D8 /* Debug */,
+				7D00000000000000000000D9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -529,6 +710,11 @@
 
 /* Begin XCSwiftPackageProductDependency section */
 		7D00000000000000000000E1 /* MtrxFFI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7D00000000000000000000E0 /* XCLocalSwiftPackageReference "MtrxFFI" */;
+			productName = MtrxFFI;
+		};
+		7D00000000000000000000E3 /* MtrxFFI */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 7D00000000000000000000E0 /* XCLocalSwiftPackageReference "MtrxFFI" */;
 			productName = MtrxFFI;
