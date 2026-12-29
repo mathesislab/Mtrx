@@ -1,0 +1,10 @@
+name = "mtrx-push"
+main = "relay.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+APNS_TEAM_ID = "E94YRF6PT3"
+
+# Secrets, set with `npx wrangler secret put` (README.md): APNS_KEY, APNS_KEY_ID,
+# and the same for the sandbox: APNS_SANDBOX_KEY, APNS_SANDBOX_KEY_ID.

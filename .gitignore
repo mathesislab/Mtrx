@@ -7,3 +7,8 @@
 /apps/ios/MtrxFFI/.swiftpm/
 /apps/android/mtrx-ffi/src/main/jniLibs/
 /apps/android/mtrx-ffi/src/main/kotlin/uniffi/
+# The push relay: never the Apple key.
+*.p8
+/push-relay/.wrangler/
+/push-relay/node_modules/
+/push-relay/.dev.vars
