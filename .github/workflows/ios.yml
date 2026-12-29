@@ -47,8 +47,10 @@ jobs:
         if: env.WARM != 'true'
         working-directory: apps/ios
         run: |
+          # arm64 only, as the library: the package, linked on its own, does
+          # not see the project's EXCLUDED_ARCHS.
           xcodebuild build -project Mtrx.xcodeproj -scheme Mtrx -configuration Release \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build -quiet
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 -quiet
       - name: Sizes
         if: env.WARM != 'true'
         # The app's binary, the library in it (shared with the notification
