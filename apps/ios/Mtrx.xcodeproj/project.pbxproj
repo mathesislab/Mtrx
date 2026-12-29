@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		7D00000000000000000000E2 /* MtrxFFI in Frameworks */ = {isa = PBXBuildFile; productRef = 7D00000000000000000000E1 /* MtrxFFI */; };
 		7D00000000000000000000E4 /* MtrxFFI in Frameworks */ = {isa = PBXBuildFile; productRef = 7D00000000000000000000E3 /* MtrxFFI */; };
+		7D00000000000000000001A1 /* MtrxFFI in Frameworks */ = {isa = PBXBuildFile; productRef = 7D00000000000000000001A2 /* MtrxFFI */; };
 		7D00000000000000000000E5 /* Notifications.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 7D00000000000000000000F4 /* Notifications.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		7D00000000000000000000E6 /* MtrxFFI in Embed Frameworks */ = {isa = PBXBuildFile; productRef = 7D00000000000000000000E1 /* MtrxFFI */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 /* End PBXBuildFile section */
@@ -111,6 +112,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7D00000000000000000001A1 /* MtrxFFI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -203,6 +205,9 @@
 				7D00000000000000000000B2 /* MtrxTests */,
 			);
 			name = MtrxTests;
+			packageProductDependencies = (
+				7D00000000000000000001A2 /* MtrxFFI */,
+			);
 			productName = MtrxTests;
 			productReference = 7D00000000000000000000F2 /* MtrxTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
@@ -715,6 +720,11 @@
 			productName = MtrxFFI;
 		};
 		7D00000000000000000000E3 /* MtrxFFI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7D00000000000000000000E0 /* XCLocalSwiftPackageReference "MtrxFFI" */;
+			productName = MtrxFFI;
+		};
+		7D00000000000000000001A2 /* MtrxFFI */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 7D00000000000000000000E0 /* XCLocalSwiftPackageReference "MtrxFFI" */;
 			productName = MtrxFFI;
