@@ -22,6 +22,7 @@ mod error;
 mod manage;
 mod math;
 mod media;
+mod moderation;
 mod presence;
 mod push;
 mod quiet;
@@ -60,6 +61,7 @@ pub use media::{
     MediaQuality, MediaQualityChoice, VideoPlan, default_media_quality, media_quality_choices,
     video_thumbnail_edge,
 };
+pub use moderation::IgnoredUsersListener;
 pub use presence::{
     Presence, PresenceActivity, PresenceDot, PresenceListener, PresenceState, presence_dot_label,
     presence_line,
