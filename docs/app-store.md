@@ -13,7 +13,7 @@ holder can do. The app is free, iPhone only, without in-app purchases.
 | SKU | `mtrx-ios` |
 | Category | Social Networking; second: Productivity |
 | Price | Free |
-| Countries | All but France (see Encryption) |
+| Countries | All but France and China mainland (see Encryption) |
 | Copyright | 2026 Alexander Robinson |
 | Support URL | https://mathesislab.github.io/Mtrx/support.html |
 | Marketing URL | https://mathesislab.github.io/Mtrx/ |
@@ -84,7 +84,8 @@ same, and why the app uses the system functions Apple wants explained.
 The app uses encryption, only standard algorithms (Olm and Megolm: AES-256,
 HMAC-SHA-256, Curve25519, Ed25519; TLS), not only the system's. The source
 code is public. France asks for a declaration to ANSSI first, so the first
-version is not offered there.
+version is not offered there. Nor in China mainland, where end-to-end encrypted
+messengers need a government security assessment.
 
 ## Age rating
 
