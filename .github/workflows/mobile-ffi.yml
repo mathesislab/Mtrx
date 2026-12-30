@@ -35,7 +35,8 @@ jobs:
         run: scripts/build-ios-ffi.sh
       - name: Swift package builds for the simulator
         working-directory: apps/ios/MtrxFFI
-        run: xcodebuild build -scheme MtrxFFI -destination 'generic/platform=iOS Simulator' -quiet
+        # arm64 only, as the library.
+        run: xcodebuild build -scheme MtrxFFI -destination 'generic/platform=iOS Simulator' ARCHS=arm64 -quiet
       - name: Bindings link into a simulator executable
         # Catches symbols the static library needs from system frameworks.
         run: |
